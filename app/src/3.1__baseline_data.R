@@ -345,14 +345,21 @@ baselineDataServer <- function(main_rv) {
         type <- req(input$trend_type)
         df <- req(rv$stn_data)
 
-        param_name <- names(parameter_choices())[parameter_choices() == value_col]
+        param_name <- names(parameter_choices())[
+          parameter_choices() == value_col
+        ]
         plotly_baseline_trend(df, value_col, type) |>
           plotly_a11y(sprintf(
             "%s chart of %s over time for %s%s. Individual values are listed in the 'View/download baseline data' section below the chart.",
             switch(type, scatter = "Line", "Box plot"),
             param_name,
             cur_stn()$label,
-            switch(type, month = ", grouped by month", year = ", grouped by year", "")
+            switch(
+              type,
+              month = ", grouped by month",
+              year = ", grouped by year",
+              ""
+            )
           ))
       })
 

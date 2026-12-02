@@ -1,167 +1,409 @@
 ## PDF reports ##
 
-# Rendering --------------------------------------------------------------------
-
-# Whether this R process can produce tagged (accessible, PDF/UA-2) PDFs. NULL =
-# not yet known. Set after the first render attempt so a server whose LaTeX
-# can't tag only pays the failed attempt once.
+# Station reports are rendered with Typst instead of LaTeX, so the server needs
+# no TeX installation:
+#   1. rmarkdown knits report/station_report.Rmd to markdown and pandoc
+#      converts it to Typst with report/template.typ (all layout and styling)
+#   2. the typst CLI compiles the .typ file to PDF, with the fonts in
+#      report/fonts (Red Hat Text / Red Hat Display, the UW brand fonts)
 #
-# Set the environment variable WAV_PDF_TAGGING=false (e.g. in Posit Connect's
-# Vars panel) to skip the tagged attempt entirely.
-report_tagging_ok <- NULL
+# The typst binary is found by find_typst(): TYPST_PATH, `typst` on the PATH,
+# or the copy bundled with Quarto (>= 1.4). Typst >= 0.14 writes tagged,
+# accessible PDFs (PDF/UA-1); older versions still work but are untagged.
 
-pdf_tagging_enabled <- function() {
-  !(tolower(Sys.getenv("WAV_PDF_TAGGING", "true")) %in% c("false", "0", "no", "off"))
+# Fonts ------------------------------------------------------------------------
+
+report_font_dir <- normalizePath("report/fonts", mustWork = FALSE)
+# registered under its own name so it can't clash with an installed copy
+report_font <- "WAV Red Hat Text"
+
+# make the body font available to ragg so chart text matches the report
+local({
+  f <- function(style) {
+    file.path(report_font_dir, sprintf("RedHatText-%s.ttf", style))
+  }
+  if (report_font %in% systemfonts::registry_fonts()$family) {
+    return()
+  }
+  if (file.exists(f("Regular"))) {
+    systemfonts::register_font(
+      name = report_font,
+      plain = f("Regular"),
+      bold = f("Bold"),
+      italic = f("Italic"),
+      bolditalic = f("BoldItalic")
+    )
+  } else {
+    warning("Report fonts not found in ", report_font_dir)
+    report_font <<- ""
+  }
+})
+
+
+# Typst ------------------------------------------------------------------------
+
+# cached result of find_typst(), so the search runs once per R process
+report_typst <- NULL
+
+#' Locate a typst executable
+#'
+#' @return list(cmd, args, version) where `args` are prefixed to every call
+#'   (`"typst"` when going through `quarto typst`), or NULL if none is found
+find_typst <- function() {
+  if (!is.null(report_typst)) {
+    return(report_typst)
+  }
+
+  candidates <- list()
+  add <- function(cmd, args = character()) {
+    if (length(cmd) == 1 && !is.na(cmd) && nzchar(cmd) && file.exists(cmd)) {
+      candidates[[length(candidates) + 1]] <<- list(cmd = cmd, args = args)
+    }
+  }
+  add(Sys.getenv("TYPST_PATH"))
+  add(unname(Sys.which("typst")))
+
+  # Quarto bundles typst in bin/tools/<arch>/typst. Posit Connect installs
+  # Quarto under /opt/quarto/<version>, which usually isn't on a Shiny app's
+  # PATH.
+  quartos <- c(
+    Sys.getenv("QUARTO_PATH"),
+    unname(Sys.which("quarto")),
+    rev(sort(Sys.glob("/opt/quarto/*/bin/quarto")))
+  )
+  for (q in quartos[nzchar(quartos) & file.exists(quartos)]) {
+    bundled <- Sys.glob(file.path(
+      dirname(q),
+      "tools",
+      c("*/typst", "*/typst.exe", "typst", "typst.exe")
+    ))
+    for (b in bundled) {
+      add(b)
+    }
+    add(q, "typst")
+  }
+
+  for (cand in candidates) {
+    out <- tryCatch(
+      suppressWarnings(system2(
+        cand$cmd,
+        c(cand$args, "--version"),
+        stdout = TRUE,
+        stderr = TRUE
+      )),
+      error = function(e) character()
+    )
+    ver <- regmatches(out, regexpr("[0-9]+\\.[0-9]+\\.[0-9]+", out))
+    if (length(ver) && grepl("typst", out[1], ignore.case = TRUE)) {
+      cand$version <- numeric_version(ver[1])
+      report_typst <<- cand
+      return(cand)
+    }
+  }
+  NULL
 }
 
-# logs the LaTeX setup once, to help diagnose servers that can't tag PDFs
-log_latex_version <- function() {
-  info <- tryCatch(
-    {
-      lua <- system2("lualatex", "--version", stdout = TRUE, stderr = TRUE)[1]
-      ltx <- system2("kpsewhich", "latex.ltx", stdout = TRUE, stderr = TRUE)[1]
-      # first {YYYY-MM-DD} in latex.ltx is the kernel's \fmtversion
-      fmt <- "unknown"
-      if (!is.na(ltx) && file.exists(ltx)) {
-        src <- paste(readLines(ltx, n = 2000, warn = FALSE), collapse = "\n")
-        m <- regmatches(src, regexpr("20[0-9]{2}-[0-9]{2}-[0-9]{2}", src))
-        if (length(m)) fmt <- m
-      }
-      pkgs <- c("tagpdf.sty", "pdfmanagement-init.sty", "latex-lab-testphase-table.sty", "american.ldf")
-      found <- vapply(pkgs, function(f) nzchar(suppressWarnings(system2("kpsewhich", f, stdout = TRUE, stderr = FALSE))[1] %||% ""), logical(1))
-      sprintf(
-        "%s | LaTeX format %s | %s",
-        lua,
-        fmt,
-        paste0(pkgs, ": ", ifelse(found, "found", "MISSING"), collapse = ", ")
-      )
-    },
-    error = function(e) paste("could not query LaTeX:", conditionMessage(e))
+#' Log the pandoc and typst used for PDF reports, and warn if either can't
+#' render them. Called once at startup from global.R.
+#'
+#' @return TRUE if reports can be rendered, invisibly
+check_report_tools <- function() {
+  ok <- TRUE
+
+  # rmarkdown uses pandoc to convert the knitted markdown to Typst; pandoc's
+  # Typst writer was added in 3.1.2
+  pandoc <- rmarkdown::find_pandoc()
+  message(
+    "Pandoc ",
+    if (is.null(pandoc$dir)) "not found" else pandoc$version,
+    ": ",
+    pandoc$dir %||% "-",
+    " (RSTUDIO_PANDOC = ",
+    Sys.getenv("RSTUDIO_PANDOC", "unset"),
+    ")"
   )
-  message("LaTeX setup: ", info)
+  if (!rmarkdown::pandoc_available("3.1.2")) {
+    ok <- FALSE
+    warning(
+      "PDF reports need pandoc >= 3.1.2 (for its Typst writer), but found ",
+      if (is.null(pandoc$dir)) "none" else pandoc$version,
+      ". Set RSTUDIO_PANDOC to the directory of a newer pandoc ",
+      "(Quarto includes one in bin/tools).",
+      call. = FALSE
+    )
+  }
+
+  typst <- find_typst()
+  if (is.null(typst)) {
+    ok <- FALSE
+    message("Typst: not found")
+    warning(
+      "PDF reports need typst, but it wasn't found. Install typst or Quarto, ",
+      "or set TYPST_PATH to the typst executable.",
+      call. = FALSE
+    )
+  } else {
+    message(
+      "Typst ",
+      typst$version,
+      ": ",
+      paste(c(typst$cmd, typst$args), collapse = " ")
+    )
+    if (typst$version < "0.14.0") {
+      warning(
+        "Typst ",
+        typst$version,
+        " is older than 0.14, so PDF reports will render but won't be ",
+        "tagged for accessibility (PDF/UA-1).",
+        call. = FALSE
+      )
+    }
+  }
+
+  invisible(ok)
+}
+
+#' Compile a .typ file to PDF
+#'
+#' @param pdf_standard e.g. "ua-1"; NULL for none
+typst_compile <- function(typ, pdf, pdf_standard = NULL) {
+  typst <- find_typst()
+  if (is.null(typst)) {
+    stop(
+      "Typst was not found. Install Quarto (which includes typst) or typst, ",
+      "or set the TYPST_PATH environment variable to the typst executable."
+    )
+  }
+  args <- c(
+    typst$args,
+    "compile",
+    "--font-path",
+    report_font_dir,
+    "--ignore-system-fonts", # same fonts locally and on the server
+    if (!is.null(pdf_standard)) c("--pdf-standard", pdf_standard),
+    normalizePath(typ),
+    pdf
+  )
+  res <- processx::run(
+    typst$cmd,
+    args,
+    error_on_status = FALSE,
+    wd = dirname(typ)
+  )
+  if (res$status != 0) {
+    stop("typst compile failed:\n", res$stderr, call. = FALSE)
+  }
+  if (nzchar(res$stderr)) {
+    message(res$stderr)
+  } # typst warnings
+  invisible(pdf)
+}
+
+
+# Rendering --------------------------------------------------------------------
+
+#' rmarkdown output format: knit to markdown, convert to Typst with
+#' report/template.typ. Compiling to PDF is done by render_station_report().
+typst_report_format <- function(template) {
+  rmarkdown::output_format(
+    knitr = rmarkdown::knitr_options(
+      opts_chunk = list(echo = FALSE, warning = FALSE, results = "asis")
+    ),
+    pandoc = rmarkdown::pandoc_options(
+      to = "typst",
+      # no citations: '@' in volunteer comments must stay literal
+      from = "markdown-citations",
+      ext = ".typ",
+      # wide --columns keeps pipe tables at natural column widths
+      args = c("--template", template, "--wrap=none", "--columns=1000")
+    ),
+    keep_md = FALSE,
+    clean_supporting = FALSE
+  )
 }
 
 #' Render a station report PDF
 #'
-#' Tries an accessible, tagged PDF first (LuaLaTeX + LaTeX's tagging support,
-#' via pandoc's `pdfstandard` variable). Tagging needs LaTeX 2025-06 or newer
-#' with the pdfmanagement/tagpdf/latex-lab packages, and does not work with
-#' XeLaTeX. If that fails for any reason, falls back to the previous untagged
-#' XeLaTeX render, so reports always generate.
-#'
-#' The untagged render must stay identical to the pre-accessibility setup
-#' (no `lang`, which makes pandoc load babel and needs babel-english), since
-#' it is the safety net.
-#'
-#' @param rmd path to the copied station_report.Rmd (in a temp working dir that
-#'   also contains header.png and the .ttf font files)
+#' @param rmd path to the station report Rmd, in a working directory set up by
+#'   `prepare_report_dir()`
 #' @param output_file path of the PDF to write
 #' @param params list(year, stn, data) passed to the Rmd
-#' @return TRUE if the PDF is tagged, FALSE if the untagged fallback was used
+#' @return TRUE if the PDF was written as PDF/UA-1 (tagged, accessible)
 render_station_report <- function(rmd, output_file, params) {
   work_dir <- dirname(rmd)
-  tagging_yml <- file.path(work_dir, "pdf-tagging.yml")
-  # `lang` is only set for tagged renders: \DocumentMetadata needs it, but it
-  # also makes pandoc load babel, which the untagged fallback must not depend on
-  writeLines(
-    c(
-      "pdfstandard:",
-      "  version: \"2.0\"",
-      "  standards: [ua-2]",
-      "  tagging: true",
-      "lang: en-US"
-    ),
-    tagging_yml
+  typst <- find_typst()
+  typ <- rmarkdown::render(
+    input = rmd,
+    output_format = typst_report_format(file.path(work_dir, "template.typ")),
+    output_file = sub("\\.pdf$", ".typ", basename(output_file)),
+    output_dir = work_dir,
+    params = params,
+    envir = new.env(parent = globalenv()),
+    quiet = TRUE
   )
 
-  render <- function(tagged) {
-    rmarkdown::render(
-      input = rmd,
-      output_file = output_file,
-      params = c(params, list(tagged = tagged)),
-      output_options = if (tagged) {
-        list(
-          latex_engine = "lualatex",
-          pandoc_args = paste0("--metadata-file=", tagging_yml)
-        )
-      },
-      envir = new.env(parent = globalenv()),
-      quiet = TRUE
-    )
-  }
-
-  if (pdf_tagging_enabled() && !isFALSE(report_tagging_ok)) {
+  # Typst 0.14+ tags PDFs for accessibility by default; ua-1 adds PDF/UA-1
+  # conformance checks. If they fail, still produce a (tagged) PDF.
+  if (!is.null(typst) && typst$version >= "0.14.0") {
     ok <- tryCatch(
       {
-        render(tagged = TRUE)
+        typst_compile(typ, output_file, pdf_standard = "ua-1")
         TRUE
       },
       error = function(e) {
-        message("Tagged PDF render failed, falling back to untagged: ", conditionMessage(e))
-        log_latex_version()
+        message(
+          "PDF/UA-1 render failed, retrying without it: ",
+          conditionMessage(e)
+        )
         FALSE
       }
     )
-    report_tagging_ok <<- ok
     if (ok) return(TRUE)
   }
-
-  render(tagged = FALSE)
+  typst_compile(typ, output_file)
   FALSE
 }
 
+# Files copied next to the Rmd before rendering
+report_assets <- c("report/template.typ", "report/wav-logo-cobranded.png")
 
-# Helpers ----------------------------------------------------------------------
-
-# Escape text for use inside LaTeX (e.g. in alt text)
-latex_escape <- function(x) {
-  x <- gsub("\\", "/", x, fixed = TRUE) # alt text never needs a literal backslash
-  x <- gsub("([#$%&_{}])", "\\\\\\1", x)
-  x <- gsub("~", "\\textasciitilde{}", x, fixed = TRUE)
-  x <- gsub("^", "\\textasciicircum{}", x, fixed = TRUE)
-  x <- gsub("[\r\n]+", " ", x)
-  x
+#' Copy the report Rmd and its assets into `work_dir`
+#' @return path of the copied Rmd
+prepare_report_dir <- function(work_dir) {
+  dir.create(work_dir, showWarnings = FALSE, recursive = TRUE)
+  rmd <- file.path(work_dir, "report.Rmd")
+  file.copy("report/station_report.Rmd", rmd, overwrite = TRUE)
+  file.copy(report_assets, work_dir, overwrite = TRUE)
+  rmd
 }
 
-#' Emit a figure into the report with alternative text (WCAG 1.1.1 / PDF/UA).
-#'
-#' knitr's default figure output for PDF has no way to attach alt text, so plots
-#' are saved here and included with raw LaTeX. The `alt` key is only emitted for
-#' tagged renders, since very old LaTeX (pre-2021 graphicx) rejects the key.
+
+# Typst output helpers ---------------------------------------------------------
+
+# Quote an R string as a Typst string literal
+typst_str <- function(x) {
+  x <- gsub("\\", "\\\\", x, fixed = TRUE)
+  x <- gsub("\"", "\\\"", x, fixed = TRUE)
+  x <- gsub("[\r\n]+", " ", x)
+  paste0("\"", x, "\"")
+}
+
+# Emit raw Typst into the knitted markdown
+typst_raw <- function(...) {
+  cat("\n\n```{=typst}\n", ..., "\n```\n\n", sep = "")
+}
+
+# Escape markdown special characters in free text (eg volunteer comments)
+md_escape <- function(x) {
+  gsub("([\\\\`*_{}\\[\\]<>#+|!$@~^])", "\\\\\\1", x, perl = TRUE)
+}
+
+#' Save a plot as a high-resolution PNG for the report
+#' @return path of the image, or NULL if `plot` isn't a plot
+save_report_plot <- function(plot, width, height) {
+  if (!inherits(plot, c("ggplot", "grob", "gtable"))) {
+    return(NULL)
+  }
+  if (inherits(plot, "ggplot")) {
+    plot <- plot +
+      theme(
+        text = element_text(family = report_font),
+        geom = element_geom(family = report_font)
+      )
+    # ggrepel's text doesn't take its font from the theme
+    for (l in plot$layers) {
+      if (
+        inherits(l$geom, c("GeomTextRepel", "GeomLabelRepel")) &&
+          is.null(l$aes_params$family)
+      ) {
+        l$aes_params$family <- report_font
+      }
+    }
+  }
+  dir.create("figures", showWarnings = FALSE)
+  file <- file.path(
+    "figures",
+    sprintf("fig-%s.png", rlang::hash(list(Sys.time(), runif(1))))
+  )
+  ragg::agg_png(file, width = width, height = height, units = "in", res = 300)
+  on.exit(grDevices::dev.off())
+  if (inherits(plot, "ggplot")) {
+    print(plot)
+  } else {
+    grid::grid.draw(plot)
+  }
+  file
+}
+
+# Text shown in place of a figure that couldn't be drawn
+report_fig_error <- function(plot) {
+  if (is.character(plot) && length(plot) == 1) {
+    plot
+  } else {
+    "Unable to create this figure."
+  }
+}
+
+#' Emit a full-width figure with alternative text (WCAG 1.1.1 / PDF/UA).
 #'
 #' @param plot a ggplot or grob; anything else (e.g. a "No data" string or a
 #'   try-error) is printed as text instead
 #' @param alt alternative text describing the figure
-#' @param tagged whether the report is being rendered as a tagged PDF
-report_fig <- function(plot, alt, tagged = FALSE, width = 7, height = 5) {
-  if (!inherits(plot, c("ggplot", "grob", "gtable"))) {
-    cat("\n\n", if (is.character(plot)) plot else "Unable to create this figure.", "\n\n")
+report_fig <- function(plot, alt, width = 7, height = 5) {
+  file <- save_report_plot(plot, width, height)
+  if (is.null(file)) {
+    return(cat("\n\n", report_fig_error(plot), "\n\n"))
+  }
+  typst_raw(sprintf("#fig(%s, alt: %s)", typst_str(file), typst_str(alt)))
+}
+
+#' Start a chart page: page break, heading, and the chart. Everything printed
+#' until `chart_page_end()` goes below the chart, and the chart shrinks (down
+#' to `min_height` inches) so that content fits on the same page.
+chart_page_start <- function(
+  title,
+  plot,
+  alt,
+  width = 7,
+  height = 4.6,
+  min_height = 2.75
+) {
+  file <- save_report_plot(plot, width, height)
+  if (is.null(file)) {
+    typst_raw("#pagebreak(weak: true)")
+    cat("\n\n#", title, "\n\n")
+    cat("\n\n", report_fig_error(plot), "\n\n")
+    typst_raw("#[") # matched by chart_page_end()
     return(invisible())
   }
-  dir.create("figures", showWarnings = FALSE)
-  file <- file.path("figures", sprintf("fig-%s.pdf", rlang::hash(list(alt, Sys.time(), runif(1)))))
-  # cairo handles the unicode in labels (°, µ) best; fall back to pdf() on
-  # servers built without cairo support
-  if (isTRUE(capabilities("cairo"))) {
-    grDevices::cairo_pdf(file, width = width, height = height)
-  } else {
-    grDevices::pdf(file, width = width, height = height)
+  typst_raw(sprintf(
+    "#chart-page(title: %s, src: %s, alt: %s, ratio: %s, min-height: %sin)[",
+    typst_str(title),
+    typst_str(file),
+    typst_str(alt),
+    round(width / height, 4),
+    min_height
+  ))
+}
+
+chart_page_end <- function() typst_raw("]")
+
+# Highlighted interpretation text
+report_callout <- function(text) {
+  if (is.null(text) || !nzchar(text)) {
+    return(invisible())
   }
-  if (inherits(plot, "ggplot")) print(plot) else grid::grid.draw(plot)
-  grDevices::dev.off()
-  opts <- if (tagged) {
-    sprintf("width=%sin, alt={%s}", width, latex_escape(alt))
-  } else {
-    sprintf("width=%sin", width)
-  }
-  cat(sprintf("\n\n\\begin{center}\n\\includegraphics[%s]{%s}\n\\end{center}\n\n", opts, file))
-  invisible()
+  typst_raw("#callout[")
+  cat(text)
+  typst_raw("]")
 }
 
 # formats a range of values for alt text
 fmt_range <- function(x, units = "", digits = 3) {
   x <- na.omit(x)
-  if (length(x) == 0) return("no values")
+  if (length(x) == 0) {
+    return("no values")
+  }
   sprintf("%s to %s%s", signif(min(x), digits), signif(max(x), digits), units)
 }
 
@@ -172,7 +414,7 @@ report_baseline_cols <- c(
   `DO (mg/L)` = "d_o",
   `DO (% sat.)` = "d_o_saturation",
   `pH` = "ph",
-  `Specific conductance (μS/cm)` = "specific_cond",
+  `Specific conductance (µS/cm)` = "specific_cond",
   `Transparency (cm)` = "transparency",
   `Streamflow (cfs)` = "streamflow"
 )
@@ -202,7 +444,7 @@ build_report_summary <- function(params) {
     air_temp = "air temperature",
     water_temp = "water temperature",
     d_o = "dissolved oxygen",
-    ph = "ph",
+    ph = "pH",
     specific_cond = "specific conductivity",
     transparency = "water transparency",
     streamflow = "streamflow"
@@ -337,7 +579,7 @@ build_report_fieldwork_comments <- function(baseline) {
       com1 = fieldwork_comment,
       com2 = additional_comments
     ) |>
-    mutate(across(where(is.character), xtable::sanitize)) |>
+    mutate(across(where(is.character), md_escape)) |>
     rowwise() |>
     # BUG FIX: na.omit(com1, com2) ignored com2 (additional_comments)
     mutate(comments = paste(na.omit(c(com1, com2)), collapse = ". ")) |>
@@ -399,6 +641,7 @@ build_report_map <- function(stn) {
         data = wi_counties,
         aes(label = CountyName),
         size = 1.5,
+        family = report_font,
         alpha = .5,
         angle = 15,
         hjust = .5
@@ -455,6 +698,7 @@ build_report_map <- function(stn) {
         data = crop_wshed_labels,
         aes(label = label),
         size = 1.5,
+        family = report_font,
         alpha = .5,
         check_overlap = TRUE
       ) +
@@ -931,7 +1175,7 @@ report_plot_cond <- function(df) {
       expand = expansion()
     ) +
     coord_cartesian(xlim = x_lims, ylim = y_lims) +
-    labs(x = NULL, y = "Specific conductance (uS/cm)") +
+    labs(x = NULL, y = "Specific conductance (µS/cm)") +
     report_plot_theme +
     theme(legend.position = "none")
 }

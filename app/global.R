@@ -8,8 +8,6 @@ tic("Total startup time")
 
 tic("Loading packages")
 
-library(sf) # spatial
-
 suppressPackageStartupMessages({
   # core
   library(rlang) # walrus operator
@@ -36,6 +34,9 @@ suppressPackageStartupMessages({
   # reports
   library(knitr)
 })
+
+# emits sf dependency versions to the log
+library(sf) # "Linking to GEOS, GDAL, PROJ"
 
 toc() # package startup time
 
@@ -71,8 +72,6 @@ if (FALSE) {
 #     message("TEST >> ", var, " crs: ", st_crs(shape)$proj4string)
 #     # assign(var, st_transform(shape, "+proj=longlat +datum=WGS84 +ellps=WGS84 +no_defs"))
 #   })
-
-# install xelatex
 
 # RData ------------------------------------------------------------------------
 
@@ -725,5 +724,23 @@ build_therm_summary <- function(df, units) {
 for (file in list.files("src", pattern = "\\.[Rr]$", full.names = TRUE)) {
   source(file)
 }
+
+# PDF report toolchain (pandoc + typst); warns if reports can't be rendered.
+check_report_tools() # from src/reports.R
+
+# TEMPORARY MESSAGES
+message(
+  "pandoc candidates: ",
+  paste(
+    Sys.glob(c(
+      "/opt/quarto/*/bin/tools/*/pandoc",
+      "/opt/quarto/*/bin/tools/pandoc",
+      "/opt/rstudio-connect/ext/pandoc/*/pandoc",
+      "/usr/local/bin/pandoc",
+      "/usr/bin/pandoc"
+    )),
+    collapse = ", "
+  )
+)
 
 toc() # total startup time

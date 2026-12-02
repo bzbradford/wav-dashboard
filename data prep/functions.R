@@ -264,10 +264,16 @@ compare_fieldwork <- function(..., col = "fsn") {
 #' values outside min/max (or zero when !zero_ok) are kept but flagged.
 validate_measures <- function(df, rules) {
   df |>
-    select(fsn, transparency_tube_length, all_of(rules$measure)) |>
+    select(
+      fsn,
+      transparency_tube_length,
+      specific_cond_units,
+      all_of(rules$measure)
+    ) |>
     pivot_longer(all_of(rules$measure), names_to = "measure") |>
     left_join(rules, by = "measure") |>
     mutate(
+      stated_ms = specific_cond_units %in% "mS/cm",
       # transparency can't exceed the tube; only trust standard tube lengths
       tube_length = if_else(
         transparency_tube_length %in% c(60, 100, 120),
@@ -279,7 +285,10 @@ validate_measures <- function(df, rules) {
       fixed = case_when(
         is_nan ~ NA,
         fix %in% "f_to_c" & value > hard_max ~ f_to_c(value),
-        fix %in% "ms_to_us" & value > 0 & value < min ~ value * 1000,
+        # specific_cond is µS/cm here, with stated mS/cm already converted
+        fix %in% "ms_to_us" & !stated_ms & value > 0 & value < min ~ value *
+          1000,
+        fix %in% "ms_to_us" & stated_ms & value > hard_max ~ value / 1000,
         fix %in% "cap_tube" & value > max ~ max,
         .default = value
       ),

@@ -91,7 +91,11 @@ nutrientDataServer <- function(main_rv) {
           uiOutput(ns("year_select_ui")),
           div(
             id = "nutrient-plot-container",
-            h2(textOutput(ns("stn_title_text"), inline = TRUE), class = "h3", align = "center"),
+            h2(
+              textOutput(ns("stn_title_text"), inline = TRUE),
+              class = "h3",
+              align = "center"
+            ),
             plotlyOutput(ns("plot")),
             div(
               class = "plot-caption",

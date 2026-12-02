@@ -215,7 +215,11 @@ watershedInfoServer <- function(main_rv) {
         tagList(
           wellPanel(
             style = "margin-top: 10px;",
-            h4(class = "h5", align = "center", strong("Difference in landscape composition")),
+            h4(
+              class = "h5",
+              align = "center",
+              strong("Difference in landscape composition")
+            ),
             div(
               align = "center",
               class = "note",
@@ -243,8 +247,15 @@ watershedInfoServer <- function(main_rv) {
         df <- selected_data()
         plotly_landscape_pie(df) |>
           plotly_a11y(paste0(
-            "Pie chart of land cover in the ", selected_name(), ": ",
-            paste0(df$class_name, " ", scales::percent(df$pct_area, .1), collapse = ", "),
+            "Pie chart of land cover in the ",
+            selected_name(),
+            ": ",
+            paste0(
+              df$class_name,
+              " ",
+              scales::percent(df$pct_area, .1),
+              collapse = ", "
+            ),
             "."
           ))
       })
@@ -254,8 +265,15 @@ watershedInfoServer <- function(main_rv) {
         df <- mean_data()
         plotly_landscape_pie(df) |>
           plotly_a11y(paste0(
-            "Pie chart of average land cover across ", tolower(mean_name()), ": ",
-            paste0(df$class_name, " ", scales::percent(df$pct_area, .1), collapse = ", "),
+            "Pie chart of average land cover across ",
+            tolower(mean_name()),
+            ": ",
+            paste0(
+              df$class_name,
+              " ",
+              scales::percent(df$pct_area, .1),
+              collapse = ", "
+            ),
             "."
           ))
       })

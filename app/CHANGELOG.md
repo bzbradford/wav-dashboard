@@ -1,3 +1,9 @@
+**Nov 2026**
+
+- Station PDF reports are now rendered with Typst instead of LaTeX, so the server no longer needs a TeX installation (it needs typst, which comes with Quarto)
+- New report layout using the UW brand fonts Red Hat Text and Red Hat Display; each chart page scales its chart so the table and text fit on the same page
+- Reports are tagged PDF/UA-1 for screen readers when typst 0.14 or newer is available
+
 **Aug 2026**
 
 - Add data thru Aug 5

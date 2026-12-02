@@ -62,7 +62,7 @@ ui <- fluidPage(
       span("|", `aria-hidden` = "true"),
       build_link(
         "Water Action Volunteers Program",
-        href = "https://www.wateractionvolunteers.org"
+        href = "https://wav.extension.wisc.edu/"
       )
     ),
   ),
@@ -77,20 +77,23 @@ ui <- fluidPage(
         style = "margin: 1rem 0;",
         build_link(
           img(
-            src = "wav-logo-round.png",
+            src = "wav-logo-cobranded.png",
             height = "150px",
             alt = "Water Action Volunteers logo. Visit the WAV website."
           ),
-          href = "https://www.wateractionvolunteers.org"
+          href = "https://wav.extension.wisc.edu/"
         )
       ),
     ),
 
     ## Page heading ----
-    h1("Stream Monitoring Data Dashboard", class = "page-title"),
+    h1(
+      "Stream Monitoring Data Dashboard",
+      class = "page-title"
+    ),
 
     ## Notices on load ----
-    uiOutput("notice"),
+    uiOutput("notice", style = "min-height: 0px;"),
 
     ## Info text above map ----
     div(

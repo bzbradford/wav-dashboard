@@ -210,6 +210,7 @@ baseline_raw <- baseline_xl |>
     d_o_saturation = do_pct,
     ph,
     specific_cond,
+    specific_cond_units,
     transparency = transparency_avg,
     transparency_tube_length,
     weather_conditions,
@@ -223,6 +224,14 @@ baseline_raw <- baseline_xl |>
   mutate(datetime = with_tz(datetime, "America/Chicago")) |>
   mutate(date = as_date(datetime), .after = datetime) |>
   mutate(suppressWarnings(across(c(fsn, station_id), as.integer))) |>
+  # SWIMS lets volunteers pick mS/cm or µS/cm (older data say UMHOS/CM, which
+  # is the same as µS/cm); blank units are inferred during validation
+  mutate(
+    specific_cond_units = case_when(
+      str_to_lower(specific_cond_units) == "ms/cm" ~ "mS/cm",
+      str_to_lower(specific_cond_units) %in% c("us/cm", "umhos/cm") ~ "uS/cm"
+    )
+  ) |>
   distinct(fsn, station_id, date, .keep_all = T) |>
   filter(between(date, as_date("2015-1-1"), MAX_DATE))
 
@@ -254,7 +263,15 @@ baseline_obs <- baseline_raw |>
       transparency_tube_length
     ),
     to_numeric
-  ))
+  )) |>
+  # store conductivity in µS/cm. validate_measures() fixes mixed-up units
+  mutate(
+    specific_cond = if_else(
+      specific_cond_units %in% "mS/cm",
+      specific_cond * 1000,
+      specific_cond
+    )
+  )
 
 message(
   "Total baseline: ",
@@ -580,33 +597,37 @@ if (FALSE) {
 #   hard_min/hard_max: physically impossible outside this range -> value REMOVED
 #   fix:       automatic correction tried first, result is then re-checked
 #     f_to_c   values above hard_max are assumed °F and converted to °C
-#     ms_to_us values between 0 and min are assumed mS/cm -> µS/cm (0 removed)
+#     ms_to_us specific_cond is in µS/cm (stated mS/cm already converted).
+#              Values between 0 and min that weren't stated as mS/cm are
+#              assumed mS/cm (x1000); values above hard_max (~seawater) that
+#              were stated as mS/cm are assumed to really be µS/cm (/1000).
+#              0 is removed
 #     cap_tube transparency capped at the tube length (replaces max per row)
 validation_rules <- tribble(
-  ~measure                     , ~min , ~max , ~zero_ok , ~hard_min , ~hard_max , ~fix       ,
-  "air_temp"                   ,  -40 ,   40 , TRUE     ,       -50 ,        40 , "f_to_c"   ,
-  "water_temp"                 ,   -1 ,   30 , TRUE     ,        -2 ,        40 , "f_to_c"   ,
-  "d_o"                        ,    0 ,   25 , FALSE    ,         0 , Inf       , NA         ,
-  "d_o_saturation"             ,    0 ,  180 , FALSE    ,         0 , Inf       , NA         ,
-  "ph"                         ,    6 ,    9 , TRUE     ,         1 ,        14 , NA         ,
-  "specific_cond"              ,    5 , 5000 , FALSE    ,         0 , Inf       , "ms_to_us" ,
-  "transparency"               ,    0 ,  120 , TRUE     ,         0 , Inf       , "cap_tube" ,
-  "stream_width"               ,    0 ,  150 , TRUE     ,         0 , Inf       , NA         ,
-  "average_stream_depth"       ,    0 ,    6 , TRUE     ,         0 , Inf       , NA         ,
-  "length_assessed"            ,    0 , Inf  , TRUE     ,         0 , Inf       , NA         ,
-  "cross_sectional_area"       ,    0 , Inf  , TRUE     ,         0 , Inf       , NA         ,
-  "average_surface_velocity"   ,    0 ,    6 , TRUE     ,         0 , Inf       , NA         ,
-  "corrected_surface_velocity" ,    0 , Inf  , TRUE     ,         0 , Inf       , NA         ,
-  "entered_streamflow"         ,    0 , 2000 , TRUE     ,         0 , Inf       , NA         ,
-  "calculated_streamflow"      ,    0 , Inf  , TRUE     ,         0 , Inf       , NA         ,
-  "corrected_streamflow"       ,    0 ,  250 , TRUE     ,         0 , Inf       , NA         ,
-  "streamflow"                 ,    0 ,  300 , TRUE     ,         0 , Inf       , NA         ,
-  "biotic_index_total_animals" ,    1 ,   22 , FALSE    ,         0 , Inf       , NA         ,
-  "biotic_index_score"         ,    1 ,    4 , FALSE    ,         0 , Inf       , NA         ,
+  ~measure                     , ~min , ~max  , ~zero_ok , ~hard_min , ~hard_max , ~fix       ,
+  "air_temp"                   ,  -40 ,    40 , TRUE     ,       -50 ,        40 , "f_to_c"   ,
+  "water_temp"                 ,   -1 ,    30 , TRUE     ,        -2 ,        40 , "f_to_c"   ,
+  "d_o"                        ,    0 ,    25 , FALSE    ,         0 , Inf       , NA         ,
+  "d_o_saturation"             ,    0 ,   180 , FALSE    ,         0 , Inf       , NA         ,
+  "ph"                         ,    6 ,     9 , TRUE     ,         1 ,        14 , NA         ,
+  "specific_cond"              ,    5 , 20000 , FALSE    ,         0 ,     50000 , "ms_to_us" ,
+  "transparency"               ,    0 ,   120 , TRUE     ,         0 , Inf       , "cap_tube" ,
+  "stream_width"               ,    0 ,   150 , TRUE     ,         0 , Inf       , NA         ,
+  "average_stream_depth"       ,    0 ,     6 , TRUE     ,         0 , Inf       , NA         ,
+  "length_assessed"            ,    0 , Inf   , TRUE     ,         0 , Inf       , NA         ,
+  "cross_sectional_area"       ,    0 , Inf   , TRUE     ,         0 , Inf       , NA         ,
+  "average_surface_velocity"   ,    0 ,     6 , TRUE     ,         0 , Inf       , NA         ,
+  "corrected_surface_velocity" ,    0 , Inf   , TRUE     ,         0 , Inf       , NA         ,
+  "entered_streamflow"         ,    0 ,  2000 , TRUE     ,         0 , Inf       , NA         ,
+  "calculated_streamflow"      ,    0 , Inf   , TRUE     ,         0 , Inf       , NA         ,
+  "corrected_streamflow"       ,    0 ,   250 , TRUE     ,         0 , Inf       , NA         ,
+  "streamflow"                 ,    0 ,   300 , TRUE     ,         0 , Inf       , NA         ,
+  "biotic_index_total_animals" ,    1 ,    22 , FALSE    ,         0 , Inf       , NA         ,
+  "biotic_index_score"         ,    1 ,     4 , FALSE    ,         0 , Inf       , NA         ,
   # derived DO checks, computed after the values above are cleaned (2nd pass)
-  "calc_do_sat_conc"           ,    0 ,   25 , FALSE    , -Inf      , Inf       , NA         ,
-  "calc_do_sat"                ,    0 ,  180 , FALSE    , -Inf      , Inf       , NA         ,
-  "calc_do_sat_diff"           ,  -20 ,   20 , TRUE     , -Inf      , Inf       , NA
+  "calc_do_sat_conc"           ,    0 ,    25 , FALSE    , -Inf      , Inf       , NA         ,
+  "calc_do_sat"                ,    0 ,   180 , FALSE    , -Inf      , Inf       , NA         ,
+  "calc_do_sat_diff"           ,  -20 ,    20 , TRUE     , -Inf      , Inf       , NA
 )
 
 # a fieldwork event "has baseline data" if any of these have a value
@@ -774,6 +795,7 @@ message(
 ## Export baseline data ----
 
 baseline_final <- baseline_clean |>
+  select(-specific_cond_units) |> # all µS/cm now
   arrange(station_id, date) |>
   filter(fsn %in% valid_fsn) |>
   drop_na(latitude, longitude)
@@ -891,7 +913,11 @@ issues_flow_calc <- baseline_clean |>
           "no velocity correction factor was selected (0.8 for a rocky bottom or 0.9 for a muddy/sandy bottom)"
         }
         parts <- c(zero_part, vcf_part)
-        if (length(parts) == 0) NA_character_ else paste(parts, collapse = " and ")
+        if (length(parts) == 0) {
+          NA_character_
+        } else {
+          paste(parts, collapse = " and ")
+        }
       }
     ),
     measure = "flow_calculation",
@@ -948,15 +974,18 @@ issues_simple <- issues_all |>
   filter(
     !str_starts(measure, "calc_"),
     !swims_calc_failed,
-    !(measure == "streamflow" & fsn %in% flow_flagged_fsn$fsn),
-    # TODO: SWIMS lets volunteers pick mS/cm or µS/cm, but the export doesn't
-    # include the units column yet, so skip conductivity issues until the
-    # queries are updated
-    measure != "specific_cond"
+    !(measure == "streamflow" & fsn %in% flow_flagged_fsn$fsn)
   ) |>
   left_join(measure_labels, by = "measure") |>
+  left_join(baseline_clean |> select(fsn, specific_cond_units), by = "fsn") |>
   mutate(
-    val = str_squish(paste(fmt_num(value), units)),
+    # conductivity is shown as entered (value is µS/cm after stated mS/cm)
+    val = case_when(
+      measure != "specific_cond" ~ str_squish(paste(fmt_num(value), units)),
+      specific_cond_units %in% "mS/cm" ~ paste(fmt_num(value / 1000), "mS/cm"),
+      specific_cond_units %in% "uS/cm" ~ paste(fmt_num(value), "µS/cm"),
+      .default = paste(fmt_num(value), "(no units)")
+    ),
     new_val = str_squish(paste(fmt_num(new_value), units)),
     problem = case_when(
       status == "not_a_number" & entered %in% swims_calc_text ~
@@ -985,12 +1014,14 @@ issues_simple <- issues_all |>
         str_glue(
           "{fmt_num(value)} looks like it was recorded in °F, but SWIMS expects °C. Did you mean to enter {new_val}?"
         ),
-      # conductivity issues are filtered out above until the SWIMS export
-      # includes the units column
-      # status == "converted" & fix %in% "ms_to_us" ~
-      #   str_glue(
-      #     "{fmt_num(value)} looks like it was entered in mS/cm, but SWIMS expects µS/cm. Did you mean to enter {new_val}?"
-      #   ),
+      status == "converted" & fix %in% "ms_to_us" & new_value < value ~
+        str_glue(
+          "{val} would be {fmt_num(value)} µS/cm, far higher than any stream, so it looks like this was measured in µS/cm. Please change the units to µS/cm."
+        ),
+      status == "converted" & fix %in% "ms_to_us" ~
+        str_glue(
+          "{val} is too low for a stream, so it looks like this was measured in mS/cm ({new_val}). Please change the units to mS/cm."
+        ),
       status == "capped" ~
         str_glue(
           "{val} is more than the {fmt_num(tube_length)} cm tube length. Please check the transparency reading and tube length."

@@ -92,7 +92,7 @@
   --bs-btn-bg: rgba(71, 109, 138, 0.1);
 }
 
-.btn-group > .btn:hover:not(.btn-check:checked + .btn) {
+.btn-group>.btn:hover:not(.btn-check:checked + .btn) {
   background-color: var(--bs-btn-bg);
 }
 
@@ -208,20 +208,20 @@ a:focus :not(.btn):not(.fas) {
   background: #ecf0f1;
 }*/
 
-.well > * > .nav > li:not(.active) > a:hover {
+.well>*>.nav>li:not(.active)>a:hover {
   background-color: #dee3e4;
 }
 
-.nav > li > a:hover {
+.nav>li>a:hover {
   background-color: #ecf0f1;
 }
 
-.nav-pills > li.active,
-.nav-pills > li + li {
+.nav-pills>li.active,
+.nav-pills>li+li {
   margin-left: 0px;
 }
 
-.nav-pills > li.active > a {
+.nav-pills>li.active>a {
   border: 1px solid #293e4f;
   font-weight: bold;
 }
@@ -368,22 +368,22 @@ a:focus :not(.btn):not(.fas) {
 /* focused single-select: hide the selected item and show its label as
    placeholder text so typing starts a search (see ghostSelectize in
    scripts.js). #6c757d on white is 4.7:1, passing WCAG AA contrast. */
-.selectize-input.wav-ghost > .item {
+.selectize-input.wav-ghost>.item {
   display: none !important;
 }
 
-.selectize-input.wav-ghost > input {
+.selectize-input.wav-ghost>input {
   max-width: 100% !important;
   text-overflow: ellipsis;
 }
 
 /* just picked an option: keep focus but hide the caret so it doesn't sit on
    top of the end of the selected label */
-.selectize-input.wav-settled > input {
+.selectize-input.wav-settled>input {
   caret-color: transparent;
 }
 
-.selectize-input.wav-ghost > input::placeholder {
+.selectize-input.wav-ghost>input::placeholder {
   color: #6c757d;
   opacity: 1;
 }
@@ -427,12 +427,12 @@ a:focus :not(.btn):not(.fas) {
   font-size: smaller;
 }*/
 
-.report-tbl * > table > thead > tr > th {
+.report-tbl *>table>thead>tr>th {
   vertical-align: middle;
   border-bottom: 2px solid #ecf0f1;
 }
 
-.report-tbl * > table > tbody > tr > td {
+.report-tbl *>table>tbody>tr>td {
   vertical-align: middle;
 }
 
@@ -503,7 +503,7 @@ summary:focus-visible,
 /* selectize's inner text input sits inside .selectize-input, which already
    gets the focus ring above; a second ring on the tiny inner input paints a
    white box over the end of the selected label */
-.selectize-input > input:focus-visible {
+.selectize-input>input:focus-visible {
   outline: none !important;
   box-shadow: none !important;
 }
@@ -515,8 +515,8 @@ header a:focus-visible {
 
 /* shinyWidgets radioGroupButtons hide the real radio input; show focus on
    the visible label button instead */
-.btn-group-container-sw input:focus-visible + .btn,
-.btn-check:focus-visible + .btn {
+.btn-group-container-sw input:focus-visible+.btn,
+.btn-check:focus-visible+.btn {
   outline: 3px solid #1a1a1a;
   outline-offset: 2px;
 }
@@ -541,6 +541,8 @@ header a:focus-visible {
   text-align: center;
   font-size: 2rem;
   font-weight: 600;
+  color: var(--color-wav-darkblue);
+  margin-bottom: 1rem;
 }
 
 /* Footer text (grey #808080 was 3.9:1; #595959 is 7:1) */
@@ -559,14 +561,14 @@ header a:focus-visible {
 
 /* Puts an input's real <label> beside it instead of above it (used where a
    separate unlabeled div used to act as the visual label) */
-.inline-label > .form-group {
+.inline-label>.form-group {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 10px;
 }
 
-.inline-label > .form-group > .control-label {
+.inline-label>.form-group>.control-label {
   margin-bottom: 0;
 }
 
@@ -582,6 +584,7 @@ fieldset.plain-fieldset {
    practice). Only transitions/smooth scrolling are disabled: shortening
    animation-duration makes infinite loading spinners spin extremely fast. */
 @media (prefers-reduced-motion: reduce) {
+
   *,
   *::before,
   *::after {

@@ -106,7 +106,9 @@ stnReportServer <- function(main_rv) {
           h2("Station", cur_stn()$label, class = "h4", align = "center"),
           p(
             id = "report-tbl-caption",
-            em("Station data summary: number of observations of each type by year, with a button to download each year's PDF report.")
+            em(
+              "Station data summary: number of observations of each type by year, with a button to download each year's PDF report."
+            )
           ),
           div(
             align = "center",
@@ -122,7 +124,12 @@ stnReportServer <- function(main_rv) {
             downloadButton(ns("download"), tabindex = "-1"),
           ),
           # announces report progress to screen readers (WCAG 4.1.3)
-          div(id = "report-status", class = "visually-hidden", role = "status", `aria-live` = "polite"),
+          div(
+            id = "report-status",
+            class = "visually-hidden",
+            role = "status",
+            `aria-live` = "polite"
+          ),
           div(
             id = "report-msg-container",
             class = "notice notice-error",
@@ -229,17 +236,12 @@ stnReportServer <- function(main_rv) {
               "document.querySelector('#report-btn-%s').innerHTML = 'Please wait...';",
               yr
             ))
-            status(sprintf("Creating the %s PDF report. This may take up to a minute.", yr))
-            temp_rmd <- file.path(temp_dir, "report.Rmd")
-            file.copy("report/station_report.Rmd", temp_rmd, overwrite = TRUE)
-            file.copy("report/header.png", temp_dir, overwrite = TRUE)
-            lapply(
-              list.files("report", "*.ttf", full.names = TRUE),
-              function(f) {
-                file.copy(f, temp_dir)
-              }
-            )
-            # tries an accessible tagged PDF, falls back to untagged
+            status(sprintf(
+              "Creating the %s PDF report. This may take up to a minute.",
+              yr
+            ))
+            temp_rmd <- prepare_report_dir(temp_dir)
+            # Typst PDF, accessible (PDF/UA-1) when typst >= 0.14
             render_station_report(
               rmd = temp_rmd,
               output_file = temp_out,

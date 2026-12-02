@@ -1,48 +1,27 @@
 ---
-output:
-  pdf_document:
-    latex_engine: xelatex
-# Accessibility metadata: document title shown by PDF readers/screen readers
-# (instead of the file name), document language, author and subject.
-# Values are sanitized so quotes in station names can't break the YAML.
-title-meta: "`r gsub('[^A-Za-z0-9 :,.()-]', '', paste0('WAV ', params$year, ' Fieldwork Report - Station ', params$stn$station_id, ' ', params$stn$station_name))`"
-author-meta: "Water Action Volunteers, UW-Madison Division of Extension"
-subject: "Stream monitoring data summary"
-fontsize: 11pt
-geometry: left=.75in, right=.75in, top=1in, bottom=1in
-header-includes:
-  - \usepackage{color}
-  - \usepackage{longtable}
-  - \usepackage{fancyhdr} # page header and footer
-  - \usepackage{lastpage} # allow page 'X of Y'
-  - \usepackage{titlesec} # heading spacing
-  - \usepackage{enumitem} # list spacing
-  - \usepackage{fontspec} # set font
-  - \setmainfont[BoldFont={timesbd.ttf}, ItalicFont={timesi.ttf}, BoldItalicFont={timesbi.ttf}]{times.ttf}
-  # PDF document language without babel (lang: is only set for tagged renders,
-  # see render_station_report()), so the untagged fallback needs no extra packages
-  - \ifdefined\AddToHook\AddToHook{package/hyperref/after}{\hypersetup{pdflang=en-US}}\fi
-  # tagged PDFs: treat the first row of each table as header cells (TH)
-  - \ifdefined\tagpdfsetup\tagpdfsetup{table/header-rows={1}}\fi
+# Rendered to PDF with Typst by render_station_report() in src/reports.R.
+# Layout and styling are in template.typ (copied next to this file).
 params:
   year: NA
   stn: NA
   data: NA
-  # set by render_station_report(): TRUE when rendering an accessible tagged PDF
-  tagged: FALSE
 ---
 
 ```{r setup, include=FALSE}
 knitr::opts_chunk$set(
   echo = FALSE,
   warning = FALSE,
+  message = FALSE,
   error = TRUE,
   results = "asis"
 )
 options(knitr.kable.NA = "-")
 options(scipen = 999)
 p <- function(content) cat("\n\n", content, "\n\n", sep = "")
-pg <- function() p("\\newpage")
+pg <- function() typst_raw("#pagebreak(weak: true)")
+tbl <- function(df, caption = NULL) {
+  print(kable(df, format = "pipe", caption = caption))
+}
 
 stn <- params$stn
 safe_label <- gsub("[^A-Za-z0-9: ]", "", stn$label) |>
@@ -50,15 +29,14 @@ safe_label <- gsub("[^A-Za-z0-9: ]", "", stn$label) |>
 
 # convert temperatures from C to F
 baseline <- params$data$baseline |>
-  mutate(formatted_date = format(date, "%b %d")) |> # non-breaking space keeps "May 25" on one line
+  mutate(formatted_date = format(date, "%b %d")) |> # non-breaking space
   mutate(across(where(is.character), ~ gsub("\\\\r\\\\n", " ", .x)))
 nutrient <- params$data$nutrient
 thermistor <- params$data$thermistor
 
 report_summary <- build_report_summary(params)
 has <- report_summary$has
-tagged <- isTRUE(params$tagged)
-fig <- function(plot, alt, ...) report_fig(plot, alt, tagged = tagged, ...)
+fig <- report_fig
 ```
 
 ```{r interp, include=FALSE}
@@ -82,7 +60,7 @@ if (has$water_temp) {
   max_temp_f <- signif(c_to_f(max_temp_c), 3)
   temp_class <- get_temp_class(max_temp_f)
   interp$baseline_temp <- str_glue(
-    "***Based on the maximum observed water temperature of {max_temp_f}°F ({max_temp_c}°C), this is likely to be a {temp_class} stream.***"
+    "Based on the maximum observed water temperature of {max_temp_f}°F ({max_temp_c}°C), this is likely to be a {temp_class} stream."
   )
 }
 
@@ -94,7 +72,7 @@ if (has$thermistor) {
   max_temp_f <- signif(c_to_f(max_temp_c), 3)
   temp_class <- get_temp_class(max_temp_f)
   interp$therm_temp <- str_glue(
-    "***Based on the maximum mean daily water temperature of {max_temp_f}°F ({max_temp_c}°C), this is likely to be a {temp_class} stream.***"
+    "Based on the maximum mean daily water temperature of {max_temp_f}°F ({max_temp_c}°C), this is likely to be a {temp_class} stream."
   )
 }
 
@@ -108,7 +86,7 @@ if (has$d_o) {
     TRUE ~ "limited to no aquatic life"
   )
   interp$d_o <- str_glue(
-    "***Based on the minimum recorded dissolved oxygen of {min_do} mg/L, this stream can support {do_class}.***"
+    "Based on the minimum recorded dissolved oxygen of {min_do} mg/L, this stream can support {do_class}."
   )
 }
 
@@ -124,7 +102,7 @@ if (has$ph) {
     TRUE ~ "meets water quality standards"
   )
   interp$ph <- str_glue(
-    "***Based on recorded pH values, this stream {ph_class}.***"
+    "Based on recorded pH values, this stream {ph_class}."
   )
 }
 
@@ -137,7 +115,7 @@ if (has$specific_cond) {
     TRUE ~ "did not have elevated conductivity levels"
   )
   interp$specific_cond <- str_glue(
-    "***Based on the recorded maximum specific conductance measurement of {max_cond} µS/cm, this stream {cond_class}.***"
+    "Based on the recorded maximum specific conductance measurement of {max_cond} µS/cm, this stream {cond_class}."
   )
 }
 
@@ -150,37 +128,36 @@ if (has$streamflow) {
     TRUE ~ "large river"
   )
   interp$streamflow <- str_glue(
-    "***Based on the minimum recorded streamflow of {min_flow} cfs, this is likely to be a {flow_class}.***"
+    "Based on the minimum recorded streamflow of {min_flow} cfs, this is likely to be a {flow_class}."
   )
 }
 ```
 
-\pagestyle{fancy}
-\lhead{Station `r str_trunc(safe_label, 65)`}
-\rhead{`r params$year` Fieldwork Report}
-\lfoot{\url{wateractionvolunteers.org}}
-\cfoot{}
-\rfoot{Page \thepage\ of \pageref{LastPage}}
-\setlength{\headheight}{16pt}
-\setlength{\baselineskip}{11pt}
-\setlength{\parskip}{8pt}
-\setlength{\parsep}{8pt}
-\setlist{topsep=0pt, itemsep=4pt, partopsep=0pt, parsep=4pt}
-\titlespacing*{\section}{0pt}{12pt}{0pt}
-\titlespacing*{\subsection}{0pt}{12pt}{0pt}
+```{r document-setup}
+# document metadata (title for PDF readers and screen readers) and running header
+typst_raw(sprintf(
+  "#show: report.with(title: %s, header-left: %s, header-right: %s)",
+  typst_str(sprintf(
+    "WAV %s Fieldwork Report - Station %s %s",
+    params$year,
+    stn$station_id,
+    stn$station_name
+  )),
+  typst_str(paste("Station", str_trunc(safe_label, 70))),
+  typst_str(paste(params$year, "Fieldwork Report"))
+))
 
-
-
-```{r header}
-cat(sprintf(
-  "\\begin{center}\\includegraphics[width=\\linewidth%s]{header.png}\\end{center}\n\n",
-  if (tagged) ", alt={Water Action Volunteers}" else ""
+typst_raw(sprintf(
+  "#report-title(year: %s, station: %s, subtitle: %s)",
+  typst_str(params$year),
+  typst_str(stn$station_name),
+  typst_str(sprintf(
+    "SWIMS station %s · %s County",
+    stn$station_id,
+    stn$county_name
+  ))
 ))
 ```
-
-\begin{center}
-\Large{\textbf{`r params$year` WAV Fieldwork Report - `r stn$station_name`}}
-\end{center}
 
 ```{r stn-map}
 fig(
@@ -196,21 +173,43 @@ fig(
 
 ## Station information
 
-SWIMS Station ID: `r stn$station_id`\
-GPS Location: `r stn$latitude`, `r stn$longitude`\
-County: `r stn$county_name`\
-Waterbody: `r stn$waterbody` (WBIC: `r stn$wbic`)\
-DNR Watershed (equivalent to HUC10): `r stn$dnr_watershed_name` (`r stn$dnr_watershed_code`)\
-USGS HUC12 Subwatershed: `r stn$sub_watershed` (`r stn$huc12`)\
-USGS HUC10 Watershed: `r stn$watershed` (`r stn$huc10`)\
-USGS HUC8 Subbasin: `r stn$sub_basin` (`r stn$huc8`)\
-Major Basin: `r stn$major_basin`
+```{r stn-info}
+stn_info <- c(
+  "SWIMS Station ID" = stn$station_id,
+  "GPS location" = paste0(stn$latitude, ", ", stn$longitude),
+  "County" = stn$county_name,
+  "Waterbody" = sprintf("%s (WBIC: %s)", stn$waterbody, stn$wbic),
+  "DNR Watershed (≈ HUC10)" = sprintf(
+    "%s (%s)",
+    stn$dnr_watershed_name,
+    stn$dnr_watershed_code
+  ),
+  "USGS HUC12 Subwatershed" = sprintf("%s (%s)", stn$sub_watershed, stn$huc12),
+  "USGS HUC10 Watershed" = sprintf("%s (%s)", stn$watershed, stn$huc10),
+  "USGS HUC8 Subbasin" = sprintf("%s (%s)", stn$sub_basin, stn$huc8),
+  "Major Basin" = stn$major_basin
+)
+typst_raw(
+  "#info-list(\n",
+  paste0(
+    "  (",
+    typst_str(names(stn_info)),
+    ", ",
+    typst_str(as.character(stn_info)),
+    "),",
+    collapse = "\n"
+  ),
+  "\n)"
+)
+```
 
 ## Report contents
 
 `r report_summary$message`
 
-\newpage
+```{r}
+pg()
+```
 
 # About the program
 
@@ -220,7 +219,7 @@ The WAV program is supported by the Wisconsin Department of Natural Resources (D
 
 **Contact WAV staff or your local coordinator:**
 
-* *Web:* [www.wateractionvolunteers.org/about/contact-us/](https://wateractionvolunteers.org/about/contact-us/)
+* *Web:* [https://wav.extension.wisc.edu/about/contact-us/](https://wav.extension.wisc.edu/about/contact-us/)
 * *Email:* [wav@extension.wisc.edu](mailto:wav@extension.wisc.edu)
 
 ## How the data is collected
@@ -288,76 +287,75 @@ Here are a few important points to keep in mind as you explore this stream’s d
 
 *	**Watch for outliers:** This report shares raw data reported by stream monitors that has undergone minimal cleaning. If you see any outliers (values far outside a typical range of values for the stream), consider the cause: Is there a logical reason for the outlier value based on other data collected that month? Was the data collected after a large storm event in non-baseline conditions? Unusual values may also be due to data entry errors such as missing a decimal point or adding an extra number. Unfortunately SWIMS does not do any data checking or validation when volunteers submit data. If you notice an error and you were the data submitter, you may be able to log on to SWIMS and correct the error.
 
-\newpage
-
-```{r results, fig.width=7}
+```{r results}
+# Each measurement gets its own page: chart_page_start() places the heading and
+# chart, and the chart shrinks as needed so the tables and text that follow
+# (until chart_page_end()) fit on the same page.
 
 # Baseline observation summary
 
 if (has$baseline) {
+  pg()
   p("# Baseline Monitoring Summary")
   build_report_baseline_table(baseline) |>
-    kable(caption = "Baseline stream monitoring measurements") |>
-    print()
+    tbl("Baseline stream monitoring measurements")
 
   if (has$streamflow) {
     build_report_streamflow_table(baseline) |>
-      kable(caption = "Streamflow details") |>
-      print()
+      tbl("Streamflow details")
   }
 
   baseline |>
     summarize_report_cols(c(report_baseline_cols, report_streamflow_cols)) |>
-    kable(caption = "Baseline stream monitoring summary statistics") |>
-    print()
+    tbl("Baseline stream monitoring summary statistics")
 
   p("## Additional fieldwork details")
   build_report_fieldwork_comments(baseline) |>
-    paste(collapse = "\n\n") |>
-    cat()
+    paste(collapse = "\n") |>
+    p()
 }
 
 
 # Baseline temperature
 
 if (has$air_temp || has$water_temp) {
-  pg()
-  p("# Baseline Temperature Measurements")
-  baseline |>
-    build_report_plot("temp") |>
-    fig(alt = sprintf(
+  chart_page_start(
+    "Baseline Temperature Measurements",
+    build_report_plot(baseline, "temp"),
+    alt = sprintf(
       "Line chart of air and water temperature on each sampling date, over shaded bands for the Natural Community temperature classes. Air temperature ranged %s and water temperature %s. Values are summarized in the table below.",
       fmt_range(c_to_f(baseline$air_temp), " F"),
       fmt_range(c_to_f(baseline$water_temp), " F")
-    ))
+    )
+  )
   baseline |>
     mutate(across(c(air_temp, water_temp), c_to_f)) |>
     summarize_report_cols(c(
       `Air temp (°F)` = "air_temp",
       `Water temp (°F)` = "water_temp"
     )) |>
-    kable() |>
-    print()
+    tbl()
   p("## Why measure water temperature?")
   p(
     "Water temperature, along with streamflow, has a strong impact on the biological community in a stream. Aquatic plant and animal species are adapted to different temperature ranges, so measuring baseline water temperature throughout the year can help characterize a stream’s Natural Community. Salmonids such as Wisconsin’s native brook trout require cold water temperatures to live and reproduce, while other fish species such as bass, darter and sucker species are adapted to live in warmwater streams. Coldwater streams generally have higher levels of dissolved oxygen which is beneficial to aquatic life. Many coldwater streams in Wisconsin receive most of their flow from groundwater, while other streams and rivers are fed by warmer surface waters. Warmer water temperatures can indicate a stream is a natural warmwater stream or river, or they can indicate shallow, pooled or stagnant water, or a once colder stream that has been impacted by human activity. This is why it is important to look at water temperature and streamflow together when characterizing a stream's Natural Community. On the chart above, stream temperature zones corresponding to each Natural Community classification are shown as shaded bands."
   )
-  if (has$water_temp) p(interp$baseline_temp)
+  report_callout(interp$baseline_temp)
+  chart_page_end()
 }
 
 # Thermistor
 
 if (has$thermistor) {
-  pg()
-  p("# Hourly Temperature Logger Measurements")
-  thermistor |>
-    build_report_plot(type = "thermistor") |>
-    fig(alt = sprintf(
+  chart_page_start(
+    "Hourly Temperature Logger Measurements",
+    build_report_plot(thermistor, type = "thermistor"),
+    alt = sprintf(
       "Line chart of hourly water temperature from a continuous temperature logger, %s to %s, with the daily mean and daily range, over shaded bands for the Natural Community temperature classes. Hourly temperatures ranged %s.",
       format(min(thermistor$date), "%B %d"),
       format(max(thermistor$date), "%B %d"),
       fmt_range(thermistor$temp_f, " F")
-    ))
+    )
+  )
   p(
     "_On the chart above, Natural Community temperature classifications are shown as shaded bands._"
   )
@@ -368,52 +366,52 @@ if (has$thermistor) {
   p(
     "Anomalous temperature readings at the very beginning and end of the data may reflect air temperatures before the logger was deployed into the stream. It's also possible that the logger became exposed to the air if water levels dropped. Depending on the depth and location of the logger, there may be sections of the stream that are consistently warmer or colder than the logger recorded."
   )
-  p(interp$therm_temp)
+  report_callout(interp$therm_temp)
+  chart_page_end()
 }
 
 # Dissolved oxygen
 
 if (has$d_o) {
-  pg()
-  p("# Baseline Dissolved Oxygen Measurements")
-  baseline |>
-    build_report_plot(type = "d_o") |>
-    fig(alt = sprintf(
+  chart_page_start(
+    "Baseline Dissolved Oxygen Measurements",
+    build_report_plot(baseline, type = "d_o"),
+    alt = sprintf(
       "Bar chart of dissolved oxygen on each sampling date, over shaded bands showing the levels needed by different aquatic life. Dissolved oxygen ranged %s. Values are summarized in the table below.",
       fmt_range(baseline$d_o, " mg/L")
-    ))
+    )
+  )
   baseline |>
     summarize_report_cols(c(
       `DO (mg/L)` = "d_o",
       `DO (% sat.)` = "d_o_saturation"
     )) |>
-    kable() |>
-    print()
+    tbl()
   p("## Why measure dissolved oxygen?")
   p(
     "Dissolved oxygen (DO) is a gas found in water that is critical for sustaining aquatic life (just as atmospheric oxygen is required for humans to survive). Oxygen dissolves into water when mixing with the air from wind, rapids, dams and waterfalls, and is produced by aquatic plants and algae in the stream during photosynthesis. Aquatic plants, fish, macroinvertebrates and bacteria use this dissolved oxygen as they respire. Most fish and many macroinvertebrates cannot survive in waters with DO levels below 4-5 mg/L for a sustained period of time. Macroinvertebrate species sensitive to dissolved oxygen, such as stoneflies, and coldwater fish species such as trout, require high levels of dissolved oxygen. DO percent saturation reflects the amount of oxygen currently dissolved in water relative to the equilibrium amount that water will hold at a given temperature and ambient air pressure. Values above 100% indicate the water is supersaturated with oxygen, which can be an indicator of excess plant or algae growth and other water quality issues if the values are too high. Values far below 100% can indicate excess plants, algae, sewage or organic matter in the stream and higher levels of decay of this organic matter."
   )
-  p(interp$d_o)
+  report_callout(interp$d_o)
+  chart_page_end()
 }
 
 
 # Baseline pH
 
 if (has$ph) {
-  pg()
-  p("# Baseline pH Measurements")
-  baseline |>
-    build_report_plot(type = "ph") |>
-    fig(alt = sprintf(
+  chart_page_start(
+    "Baseline pH Measurements",
+    build_report_plot(baseline, type = "ph"),
+    alt = sprintf(
       "Chart of pH on each sampling date, with the water quality standard range of 6 to 9 shaded and the optimal value of 7.5 marked. pH ranged %s.",
       fmt_range(baseline$ph)
-    ))
+    )
+  )
   baseline |>
     summarize_report_cols(c(
       `pH` = "ph"
     )) |>
-    kable() |>
-    print()
+    tbl()
   p("## Why measure pH?")
   p(
     "pH is a measure of the hydrogen-ion activity of water and is expressed as a logarithmic value that ranges from 1 to 14. That means for every 1 pH change, there is a tenfold change in the activity of hydrogen ions. Waters with high hydrogen-ion activity have low pH and are considered acidic. The presence of dissolved carbon dioxide, carbonic acid, bicarbonate ions and carbonate ions strongly influence the pH of freshwater systems. Wisconsin has adopted a pH standard that incorporates a range from 6 to 9 units to protect and support aquatic life."
@@ -424,52 +422,52 @@ if (has$ph) {
   p(
     "Concentrations of dissolved metal ions tend to increase with increased acidity and as a result, pH is an important factor influencing toxicity of metals. pH also affects the concentration of un-ionized ammonia, a form of nitrogen that is extremely toxic to aquatic life."
   )
-  p(interp$ph)
+  report_callout(interp$ph)
+  chart_page_end()
 }
 
 
 # Baseline conductivity
 
 if (has$specific_cond) {
-  pg()
-  p("# Baseline Conductivity Measurements")
-  baseline |>
-    build_report_plot(type = "cond") |>
-    fig(alt = sprintf(
+  chart_page_start(
+    "Baseline Conductivity Measurements",
+    build_report_plot(baseline, type = "cond"),
+    alt = sprintf(
       "Line chart of specific conductance on each sampling date, over shaded bands for high and potentially toxic chloride levels. Specific conductance ranged %s.",
       fmt_range(baseline$specific_cond, " microsiemens per cm")
-    ))
+    )
+  )
   baseline |>
     summarize_report_cols(c(
-      `Specific conductance (μS/cm)` = "specific_cond"
+      `Specific conductance (µS/cm)` = "specific_cond"
     )) |>
-    kable() |>
-    print()
+    tbl()
   p("## Why measure conductivity?")
   p(
     "In Wisconsin, specific conductance (conductivity) in streams varies widely across the state and even within a single watershed depending on the geology and soils in the area. Groundwater flowing into streams and minerals washed into streams from local soils can all affect a stream’s baseline conductivity. It’s important to recognize that specific conductance is not just an indicator of dissolved chloride ions, but it measures all dissolved ions, including calcium and bicarbonate. For example, in southern Wisconsin, the bedrock has high levels of calcium, which increases conductivity readings in streams in the region. As a result, there is a wide range for specific conductance readings in Wisconsin streams. Some streams may have a natural specific conductance under 100 µS/cm, while other streams may have a natural specific conductance of over 500 µS/cm. However, chloride ions from road salt washing into streams can significantly increase conductivity to dangerous levels for aquatic life. Specific conductance greater than 800 µS/cm is considered high, while readings of 1500-2000 µS/cm or greater are likely from high chloride levels and are approaching Wisconsin's 395 mg/L chloride toxicity threshold for aquatic life."
   )
-  p(interp$specific_cond)
+  report_callout(interp$specific_cond)
+  chart_page_end()
 }
 
 
 # Baseline transparency
 
 if (has$transparency) {
-  pg()
-  p("# Baseline Transparency / Water Clarity Measurements")
-  baseline |>
-    build_report_plot(type = "trans") |>
-    fig(alt = sprintf(
+  chart_page_start(
+    "Baseline Transparency Measurements",
+    build_report_plot(baseline, type = "trans"),
+    alt = sprintf(
       "Bar chart of water transparency on each sampling date, shown against the length of the transparency tube. Transparency ranged %s.",
       fmt_range(baseline$transparency, " cm")
-    ))
+    )
+  )
   baseline |>
     summarize_report_cols(c(
       `Transparency (cm)` = "transparency"
     )) |>
-    kable() |>
-    print()
+    tbl()
   p("## Why measure water transparency?")
   p(
     "These measurements reflect the visual transparency, or clarity, of the water. The higher the transparency, the clearer the water. Transparency is easy to measure and is related to turbidity, which is commonly used to quantify the amount of suspended particles in the water, but requires specialized equipment to measure. All streams have a natural amount of background turbidity. Fish and macroinvertebrates have evolved over time to adapt to natural, short term changes in turbidity, but the longer a stream or river remains at unusually high turbidity levels, the greater effect it has on aquatic life. Extremely high levels of turbidity impair survival by blocking the membranes that aquatic life use to breathe, by interfering with filter-feeding animals, and by making it difficult for fish to find food. Turbid waters also hold more heat, increasing stream temperatures and reducing dissolved oxygen levels."
@@ -477,34 +475,35 @@ if (has$transparency) {
   p(
     "Low transparency indicates there are more suspended sediment or algae particles in the stream, perhaps from recent storm events stirring up silt within the stream, surface water runoff and soil erosion, or excess nutrients fueling algae growth. Transparency is also associated with the color of the water, as some waters are more “tea-stained” in appearance due to decomposition of organic matter. Acceptable maximum turbidity levels for aquatic life in streams are < 10 NTUs (Nephelometric Turbidity Units), which is comparable to a 54.7 cm transparency reading. There is no state criteria in Wisconsin for turbidity."
   )
+  chart_page_end()
 }
 
 
 # Baseline streamflow
 
 if (has$streamflow) {
-  pg()
-  p("# Baseline Streamflow Measurements")
-  baseline |>
-    build_report_plot(type = "flow") |>
-    fig(alt = sprintf(
+  chart_page_start(
+    "Baseline Streamflow Measurements",
+    build_report_plot(baseline, type = "flow"),
+    alt = sprintf(
       "Line chart of streamflow on each sampling date, over shaded bands for stream size classes. Streamflow ranged %s.",
       fmt_range(baseline$streamflow, " cubic feet per second")
-    ))
+    )
+  )
   baseline |>
     summarize_report_cols(c(
       `Streamflow (cfs)` = "streamflow"
     )) |>
-    kable() |>
-    print()
+    tbl()
   p("## Why measure streamflow?")
   p(
-    "Streamflow, or discharge, is the volume of water moving past a cross-section of a stream over a set period of time, measured in cubic feet per second (cfs). Streamflow is affected by the amount of water within a watershed, increasing with rainstorms or snowmelt, and decreasing during dry periods. Streamflow is important because it defines the shape, size and course of the stream. It is integral not only to water quality, but also to habitat. Food sources, spawning areas and migration paths of fish and other wildlife are all affected and defined by streamflow and water velocity. Velocity and flow together determine the kinds of organisms that can live in the stream (some need fast-flowing areas; others need quiet, low-velocity pools)."
+    "Streamflow, or discharge, is the volume of water moving past a cross-section of a stream over a set period of time, measured in cubic feet per second (cfs). Streamflow is affected by the amount of water within a watershed, increasing with rainstorms or snowmelt, and decreasing during dry periods. Streamflow is important because it defines the shape, size and course of the stream. It is integral not only to water quality, but also to habitat. Food sources, spawning areas and migration paths of fish and other wildlife are all affected and defined by streamflow and water velocity. Velocity and flow together determine the kinds of organisms that can live in the stream (some need fast-flowing areas; others need quiet, low-velocity pools)."
   )
   p(
     "Streamflow is affected by both forces of nature and by humans. Soil type, vegetation, and slope all play a role in how fast and how much water reaches a stream. In watersheds with high human impacts, water flow might be depleted by withdrawals for irrigation, domestic or industrial purposes. Dams used for electric power generation may affect flow, particularly during periods of peak need when streamflow is held back and later released in a surge. Drastically altering landscapes in a watershed, such as with development, can also change flow regimes, causing faster runoff with storm events and higher peak flows due to increased areas of impervious surface. These altered flows can negatively affect an entire ecosystem by upsetting habitats and organisms dependent on natural flow rates."
   )
-  p(interp$streamflow)
+  report_callout(interp$streamflow)
+  chart_page_end()
 }
 
 
@@ -514,11 +513,10 @@ if (has$nutrient) {
   phos_estimate <- get_phos_estimate(nutrient$tp)
   phos_exceedance_text <- get_phos_exceedance_text(phos_estimate)
 
-  pg()
-  p("# Total Phosphorus Measurements")
-  nutrient |>
-    build_report_plot(type = "nutrient") |>
-    fig(alt = paste(
+  chart_page_start(
+    "Total Phosphorus Measurements",
+    build_report_plot(nutrient, type = "nutrient"),
+    alt = paste(
       sprintf(
         "Bar chart of %s total phosphorus samples compared with the state criterion of %s mg/L (red line). Samples ranged %s; bars above the criterion are orange.",
         phos_estimate$n,
@@ -535,7 +533,8 @@ if (has$nutrient) {
       } else {
         ""
       }
-    ))
+    )
+  )
   nutrient |>
     summarize_report_cols(c(
       `Total phosphorus (mg/L)` = "tp"
@@ -544,12 +543,12 @@ if (has$nutrient) {
       `Lower CI` = phos_estimate$lower,
       `Upper CI` = phos_estimate$upper
     )) |>
-    kable() |>
-    print()
+    tbl()
   p("## Why measure total phosphorus?")
   p(
     "Phosphorus is a nutrient that enters streams via runoff and can contribute to algae blooms in lakes and rivers. The Wisconsin DNR has established a total phosphorus threshold of 0.075 mg/L (ppm) and a monitoring protocol that must be followed. The shaded horizontal band on the plot represents the 80% confidence interval for the median total phosphorus (TP) at this site (if more than one month of data was collected). This means that, given the TP concentrations measured this year, there is about an 80% chance that the true median total phosphorus concentration falls somewhere between those lines."
   )
-  p(sprintf("***%s***", phos_exceedance_text))
+  report_callout(phos_exceedance_text)
+  chart_page_end()
 }
 ```

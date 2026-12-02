@@ -103,7 +103,11 @@ thermistorDataServer <- function(main_rv) {
           uiOutput(ns("plot_opts_ui")),
           div(
             id = "therm-plot-container",
-            h2(textOutput(ns("stn_title"), inline = TRUE), class = "h3", align = "center"),
+            h2(
+              textOutput(ns("stn_title"), inline = TRUE),
+              class = "h3",
+              align = "center"
+            ),
             plotlyOutput(ns("plot")),
             uiOutput(ns("plot_caption_ui")),
             uiOutput(ns("natural_community_ui"))

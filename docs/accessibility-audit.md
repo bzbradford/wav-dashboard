@@ -23,7 +23,7 @@
 | Screen reader semantics | Accessible names, roles, live regions, and heading outline, inspected in the DOM |
 | Color | Contrast ratios computed for every theme and caption color (WCAG relative luminance) |
 | Code review | Manual review of every UI module, the plot helpers, and the report Rmd |
-| PDF | `pdfinfo` (tagging and metadata), visual review of the rendered pages, and inspection of the generated LaTeX |
+| PDF | `pdfinfo` (tagging and metadata), visual review of the rendered pages, and inspection of the generated LaTeX (later Typst) source |
 
 Automated tools catch roughly 30–40% of WCAG issues, so most of the findings below come from manual review.
 
@@ -40,8 +40,8 @@ The audit scripts aren't committed. They used dev-only packages (`chromote`, `pd
 | Plot download buttons keyboard-operable | No | Yes |
 | Charts with a text alternative | 0 | All plotly charts (`role="img"` plus a description that points to the data table) |
 | PDF title / language / author metadata | None | Yes |
-| PDF figure alt text | None | All figures, in tagged mode |
-| PDF structure tagging | Untagged | **Tagged PDF 2.0 / PDF/UA-2, verified locally** (9 Figures with Alt, 8 Tables with 69 TH header cells, headings, lists, links, `/Lang en-US`). Automatic untagged fallback where the server's LaTeX can't tag (see [PDF reports](#pdf-reports)) |
+| PDF figure alt text | None | All figures |
+| PDF structure tagging | Untagged | **Tagged PDF/UA-1** via Typst, checked by typst at compile time (headings, tables with header rows, lists, figures with alt text, `en-US`). Falls back to a tagged PDF without the UA-1 claim, or untagged with typst < 0.14 (see [PDF reports](#pdf-reports)) |
 
 ---
 
@@ -116,32 +116,21 @@ Tagged: no      Metadata Stream: no     PDF version: 1.7    (no Title / Author /
 
 | # | Requirement | Finding | Fix | Status |
 |---|---|---|---|---|
-| P1 | PDF/UA structure, WCAG 1.3.1 | Untagged PDF: no headings, lists, tables, or reading order for assistive technology. | `render_station_report()` (in `src/reports.R`) first renders a **tagged PDF/UA-2** with LuaLaTeX and LaTeX's tagging code (pandoc's `pdfstandard` → `\DocumentMetadata{pdfstandard=ua-2, tagging=on, lang=en-US}`), and table header rows are tagged as `TH`. **If that fails for any reason, it falls back to the previous untagged XeLaTeX render**, so a report is always produced. The result is cached per R process, so an unsupported server only pays for the failed attempt once. | ✅ local · ⏳ production (see P1 notes) |
-| P2 | 1.1.1 | Figures (header logo, location map, 8 plot types) had no alt text. | New `report_fig()` helper includes each figure with `\includegraphics[alt={…}]`. Alt text is generated from the data (date ranges, min–max values, phosphorus median and CI) and points to the summary table that follows. | ✅ (tagged mode) |
-| P3 | 2.4.2 / PDF/UA | No document title; viewers showed the file name. | YAML sets `title-meta`, `author-meta`, `subject`, and `lang: en-US`. | ✅ verified with `pdfinfo` |
+| P1 | PDF/UA structure, WCAG 1.3.1 | Untagged PDF: no headings, lists, tables, or reading order for assistive technology. | Reports are rendered with **Typst**, which tags the PDF (headings, lists, tables with `table.header` rows, figures, reading order; page headers and footers are artifacts). `render_station_report()` (in `src/reports.R`) compiles with `--pdf-standard ua-1` and, if that check fails, compiles again without it. (First fixed with LuaLaTeX tagging, replaced by Typst on 2026-11-29.) | ✅ local · ⏳ production (needs typst 0.14+, see P1 notes) |
+| P2 | 1.1.1 | Figures (header logo, location map, 8 plot types) had no alt text. | `report_fig()` and `chart_page_start()` include each figure with `image(alt: …)`; the logo has alt text too. Alt text is generated from the data (date ranges, min–max values, phosphorus median and CI) and points to the summary table that follows. | ✅ |
+| P3 | 2.4.2 / PDF/UA | No document title; viewers showed the file name. | `template.typ` sets the document title (from the Rmd), author and keywords. | ✅ verified with `pdfinfo` |
 | P4 | 1.4.1 | The air vs water temperature plot used color only (orange vs lightsteelblue, which also had low contrast). | Shapes are now circle vs triangle, and water is drawn in `steelblue`. | ✅ |
-| P5 | 3.1.1 | No document language. | `lang: en-US`. | ✅ (in tagged mode via `\DocumentMetadata`; untagged mode via babel/hyperref) |
+| P5 | 3.1.1 | No document language. | `set text(lang: "en", region: "us")` in `template.typ`. | ✅ |
 
-### P1 notes: tagged PDFs need a recent LaTeX
+### P1 notes: Typst rendering (replaced LaTeX on 2026-11-29)
 
-- LaTeX tagging requires **LuaLaTeX** (or pdfLaTeX). **XeLaTeX isn't supported**, so the tagged path switches engines. The fonts (`times*.ttf` via fontspec) work with both.
-- It needs a LaTeX release from 2025 or later with the `pdfmanagement`, `tagpdf`, and `latex-lab` packages at **matching versions**.
-- **Local status: ✅ verified 2026-11-19.** After the owner updated MiKTeX, `render_test_report.R` printed `Tagged PDF: TRUE`. `pdfinfo` shows `Tagged: yes`, `PDF version: 2.0`, and an XMP metadata stream. The structure tree (decompressed) contains Document, section/subsection headings, 8 `Table`s (69 `TH`, 193 `TD`), 9 `Figure`s each with `/Alt` text, `itemize`/`item` lists, `Link`s, and `/Lang (en-US)`, with page headers and footers as `Artifact`s. Render time is about 30 s with LuaLaTeX (vs about 19 s with XeLaTeX). As a side effect, LuaLaTeX also stops the short table dates from wrapping.
-- *History:* MiKTeX 25.4 had a 2025-11 kernel but no `pdfmanagement`. I installed it with the owner's approval. The tagged build then failed with `\__tag_AssignStructureRole … Undefined control sequence` because the existing `tagpdf`/`latex-lab` are older than the new `pdfmanagement`. The generated `.tex` was checked and is correct (`\DocumentMetadata` present, 9 `alt=` figures). **Next step for the owner:** update MiKTeX (MiKTeX Console → Updates, or `miktex packages update`), then run `Rscript test/render_test_report.R` and confirm `Tagged PDF: TRUE` and `pdfinfo` → `Tagged: yes`.
-- **Production (connect.doit.wisc.edu):** the server's TeX installation is managed by DoIT. Ask DoIT which TeX Live version is installed and whether it can be TeX Live 2025+ (with `latex-lab`, `pdfmanagement-testphase`/`pdfmanagement`, and `tagpdf`). Until then the fallback keeps reports working, untagged.
-- **Cosmetic follow-up:** under LuaLaTeX the header logo PNG shows a faint gray background box (probably how its alpha channel is handled). Flattening `header.png` onto white would fix it.
-- **Kill switch:** set the environment variable **`WAV_PDF_TAGGING=false`** in Posit Connect (content → Vars) to skip the tagged attempt and render untagged directly. It also accepts `0`, `no`, or `off`. Unset or `true` means try tagged first. Don't put it in `app/.Renviron`, because that file is deployed.
-- **Server request (DoIT), sent 2026-11-19.** Specifics:
-  - **TeX Live 2025 or newer** (LaTeX kernel ≥ 2025-06-01; TL 2026 preferred), kept current with `tlmgr update --self --all`.
-  - **LuaLaTeX** (`luahbtex` + `luaotfload`). Tagging does not support XeLaTeX.
-  - Tagging packages at **matching versions**: `latex-lab`, `tagpdf`, `pdfmanagement-testphase`, `l3kernel`, `l3backend`.
-  - `babel` + **`babel-english`**. The current server is missing this; its absence caused the production error *"Package babel Error: You haven't specified a language option"*.
-  - Packages the report loads: amsmath amssymb array bookmark booktabs calc enumitem etoolbox fancyhdr fontspec footnotehyper geometry graphicx hyperref iftex lastpage lmodern longtable microtype parskip selnolig titlesec unicode-math upquote xcolor xurl.
-  - The simplest way to get all of the above: TeX Live **scheme-full**, or at least `collection-latexrecommended`, `collection-luatex`, `collection-fontsrecommended`, and `collection-langenglish`.
-  - On a tagged-render failure the app now logs a `LaTeX setup:` line (lualatex version, LaTeX format date, and whether `tagpdf.sty`, `pdfmanagement-init.sty`, `latex-lab-testphase-table.sty`, and `american.ldf` are found) to confirm the server state.
-- **Validate** tagged output with [veraPDF](https://verapdf.org/) (PDF/UA-2 profile; needs Java) or PAC (PDF Accessibility Checker, Windows), and spot-check with a screen reader. Neither was available in this session.
-- **Fallback cost:** when tagging is unsupported, the first report in each R process takes about 30 s longer (one failed LuaLaTeX attempt). Set `report_tagging_ok <- FALSE` in `global.R` to skip the attempt entirely if needed.
-- **Alternative if server LaTeX can't be upgraded:** offer an accessible HTML version of the report (`rmarkdown::html_document`), which is far easier to make WCAG-conformant, next to the PDF.
+The reports were first made accessible with LuaLaTeX tagging, which needed TeX Live 2025+ on the server (a request went to DoIT on 2026-11-19). They're now rendered with **Typst**, so the server doesn't need LaTeX:
+
+- `render_station_report()` knits the Rmd, pandoc converts it to Typst with `app/report/template.typ`, and the typst CLI compiles the PDF with the fonts in `app/report/fonts` (Red Hat Text and Red Hat Display, the UW brand fonts).
+- **Typst ≥ 0.14** tags PDFs by default. The report is compiled with `--pdf-standard ua-1`, which makes typst *check* PDF/UA-1 rules (document title, alt text on every image, language, no links in page artifacts) and fail if any is broken. If that check fails, the app logs the reason and compiles again without the standard, so a report is always produced. Typst older than 0.14 gives untagged PDFs.
+- **Where typst comes from:** `find_typst()` checks `TYPST_PATH`, then `typst` on the PATH, then the copy bundled with Quarto (`QUARTO_PATH`, `quarto` on the PATH, or `/opt/quarto/*/bin/quarto`, which is where Posit Connect installs it). On a Connect server that means a Quarto release that bundles typst 0.14 or newer (check with `quarto typst --version`). The app logs `Using typst <version>: <path>` on the first report.
+- **Local status: ✅ verified 2026-11-29** with typst 0.15.1 (bundled with Quarto 1.10): `render_test_report.R` prints `PDF/UA-1: TRUE` for four stations, and `pdfinfo` shows `Tagged: yes`, a title and an author. Rendering a full report takes about 12 s (vs about 30 s with LuaLaTeX).
+- **Validate** with [veraPDF](https://verapdf.org/) (PDF/UA-1 profile) or PAC, and spot-check with a screen reader. Neither was available in this session.
 
 ---
 

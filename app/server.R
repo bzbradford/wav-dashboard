@@ -96,7 +96,10 @@ server <- function(input, output, session) {
           stn_year_choices[1:4],
           max(c(as.character(stn_max_yr), last(stn_year_choices)))
         )
-        updateCheckboxGroupInput(inputId = "map-stn_years", selected = new_years)
+        updateCheckboxGroupInput(
+          inputId = "map-stn_years",
+          selected = new_years
+        )
       }
 
       list(

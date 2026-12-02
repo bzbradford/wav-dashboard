@@ -17,8 +17,14 @@ if (length(args) >= 2 && nzchar(args[1])) {
 } else {
   full <- baseline_data |>
     distinct(station_id, year) |>
-    semi_join(distinct(nutrient_data, station_id, year), join_by(station_id, year)) |>
-    semi_join(distinct(therm_data, station_id, year), join_by(station_id, year)) |>
+    semi_join(
+      distinct(nutrient_data, station_id, year),
+      join_by(station_id, year)
+    ) |>
+    semi_join(
+      distinct(therm_data, station_id, year),
+      join_by(station_id, year)
+    ) |>
     arrange(desc(year)) |>
     slice(1)
   stn_id <- full$station_id
@@ -36,22 +42,19 @@ data <- list(
 
 # mirror createReport() in src/3.5__stn_report.R
 work_dir <- file.path(tempdir(), "report-test")
-dir.create(work_dir, showWarnings = FALSE)
-file.copy("report/station_report.Rmd", file.path(work_dir, "report.Rmd"), overwrite = TRUE)
-file.copy("report/header.png", work_dir, overwrite = TRUE)
-file.copy(list.files("report", "\\.ttf$", full.names = TRUE), work_dir, overwrite = TRUE)
+rmd <- prepare_report_dir(work_dir)
 
-# LaTeX must compile next to header.png/fonts, so render in work_dir and copy
+# render in work_dir (next to the template and logo) and copy
 pdf_name <- sprintf("test_report_%s_%s.pdf", stn_id, yr)
 out_file <- file.path(work_dir, pdf_name)
 
 tictoc::tic("render")
 tagged <- render_station_report(
-  rmd = file.path(work_dir, "report.Rmd"),
+  rmd = rmd,
   output_file = out_file,
   params = list(year = yr, stn = stn, data = data)
 )
 tictoc::toc()
-message("Tagged PDF: ", tagged)
+message("PDF/UA-1: ", tagged)
 file.copy(out_file, file.path(out_dir, pdf_name), overwrite = TRUE)
 message("Wrote ", normalizePath(file.path(out_dir, pdf_name)))

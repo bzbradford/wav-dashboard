@@ -81,7 +81,10 @@ mapUI <- function() {
             style = "margin-left: 20px;",
             selectInput(
               inputId = ns("stn_color_measure"),
-              label = span(class = "visually-hidden", "Measured value to color markers by"),
+              label = span(
+                class = "visually-hidden",
+                "Measured value to color markers by"
+              ),
               choices = map_measure_choices
             )
           )
@@ -671,7 +674,9 @@ mapServer <- function(main_rv, main_session) {
             popup = popup,
             layerId = ~station_id,
             group = "cur_point",
-            options = markerOptions(alt = ~ paste("Selected station", station_id))
+            options = markerOptions(
+              alt = ~ paste("Selected station", station_id)
+            )
           )
 
         # solid dot in the current-station color for type mode,
