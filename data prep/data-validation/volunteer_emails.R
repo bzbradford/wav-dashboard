@@ -7,16 +7,20 @@
 #' Run from the "data prep" folder (open Data prep.Rproj). Needs only the issues
 #' CSV and the SWIMS contacts export, so it can run on a different computer.
 #'
-#' Output goes to data-validation/emails_<YEAR>/:
-#'   preview.html    every email on one page, to review, or copy/paste into Outlook
+#' Source the whole script. It always writes the review files to
+#' data-validation/emails_<YEAR>/ and opens the preview:
+#'   preview.html    every email on one page, to review before drafting
 #'   summary.csv     one row per email: recipients, subject, counts
 #'   no_contact.csv  groups with problems but no usable email address
-#'   eml/*.eml       (MODE "eml") drafts that open in desktop Outlook ready to send
 #'
-#' MODE "outlook" creates drafts directly in an Outlook mailbox through
-#' Microsoft365R (sign in when the browser opens). Anything drafted with "eml"
-#' or "outlook" is recorded in data-validation/drafted_log.csv and skipped next
-#' time, so re-running after a new SWIMS pull only drafts new problems.
+#' It then asks two questions in the console:
+#'   1. Skip issues already drafted? Drafted issues are recorded in
+#'      data-validation/drafted_log.csv. Say yes after a new SWIMS pull so only
+#'      new problems get emailed. Say no to redraft everything (eg after fixing
+#'      the email text; delete the old drafts in Outlook first).
+#'   2. Create the drafts in Outlook? Drafts go to the Drafts folder of your own
+#'      work mailbox through Microsoft365R (sign in when the browser opens).
+#'      Shared mailboxes don't work (403 error), so draft from your own account.
 
 library(tidyverse)
 library(readxl)
@@ -26,15 +30,9 @@ library(janitor)
 # Settings ---------------------------------------------------------------------
 
 YEAR <- 2026
-MODE <- "preview" # "preview", "eml" or "outlook"
-
-# draft into a shared mailbox instead of your own (needs access to it), eg
-# SHARED_MAILBOX <- "wav@extension.wisc.edu"
-SHARED_MAILBOX <- NULL
 
 # only email about fieldwork that appears on the dashboard
 DASHBOARD_ONLY <- FALSE
-SKIP_ALREADY_DRAFTED <- TRUE
 
 ISSUES_FILE <- "data-validation/validation_issues.csv"
 CONTACTS_FILE <- "swims/wav_all_ip_groups.xlsx"
@@ -43,6 +41,7 @@ OUT_DIR <- file.path("data-validation", paste0("emails_", YEAR))
 
 TUTORIAL_URL <- NA # link to the SWIMS Quick Tutorial Video, if there is one
 DASHBOARD_URL <- "https://connect.doit.wisc.edu/wav-dashboard/"
+DO_CALC_URL <- "https://www.waterontheweb.org/under/waterquality/dosatcalc.html"
 
 SIGNATURE <- c(
   "Katy Bradford",
@@ -87,10 +86,29 @@ drafted_log <- if (file.exists(LOG_FILE)) {
   )
 }
 
-if (SKIP_ALREADY_DRAFTED) {
-  n_before <- nrow(issues)
-  issues <- filter(issues, !(issue_id %in% drafted_log$issue_id))
-  message("Skipping ", n_before - nrow(issues), " issues already drafted")
+# TRUE for yes, FALSE for no, stops on cancel. Not interactive: the default.
+ask <- function(question, default) {
+  ans <- askYesNo(question, default = default)
+  if (is.na(ans)) {
+    stop("Cancelled", call. = FALSE)
+  }
+  ans
+}
+
+already_drafted <- issues$issue_id %in% drafted_log$issue_id
+if (any(already_drafted)) {
+  skip <- ask(
+    sprintf(
+      "%d of %d issues were already drafted (last on %s). Skip them?",
+      sum(already_drafted),
+      nrow(issues),
+      max(drafted_log$drafted)
+    ),
+    default = TRUE
+  )
+  if (skip) {
+    issues <- filter(issues, !already_drafted)
+  }
 }
 
 # one row per person per group, preferring active members with a real address
@@ -155,9 +173,18 @@ issues_html <- function(df) {
     fws <- split(s, factor(s$fsn, levels = unique(s$fsn)))
     fw_items <- map_chr(fws, function(f) {
       problems <- sprintf(
-        "<li><b>%s:</b> %s</li>",
+        "<li><b>%s:</b> %s%s</li>",
         esc(f$parameter),
-        esc(f$problem)
+        esc(f$problem),
+        if_else(
+          f$measure == "do_consistency",
+          paste0(
+            " You can double-check your numbers using this ",
+            link(DO_CALC_URL, "online DO saturation calculator"),
+            "."
+          ),
+          ""
+        )
       )
       sprintf(
         "<li>%s<ul>%s</ul></li>",
@@ -201,7 +228,9 @@ email_html <- function(df, names) {
       "<p>Each year, WAV staff conduct data quality checks of all baseline stream monitoring data submitted by volunteers to the DNR's SWIMS database. We found {found} in your {YEAR} data that we'd like you to check on and edit in SWIMS. Details are below.</p>"
     ),
     issues_html(df),
-    "<p>When you have time, please log in to your SWIMS account and fix these values. Each date above links to that fieldwork event in SWIMS, or you can go to the “View Data” tab at the top of the SWIMS page and click the edit icon for each event listed above. You can also view your fieldwork on our interactive <a href=\"DASHBOARD_URL\">data dashboard</a>, but any changes you make in SWIMS won't be reflected in the dashboard until our monthly update.</p>",
+    str_glue(
+      "<p>When you have time, please log in to your SWIMS account and fix these values. Each date above links to that fieldwork event in SWIMS, or you can go to the “View Data” tab at the top of the SWIMS page and click the edit icon for each event listed above. You can also view your fieldwork on our interactive <a href=\"{DASHBOARD_URL}\">data dashboard</a>, but any changes you make in SWIMS won't be reflected in the dashboard until our monthly update.</p>"
+    ),
     tutorial,
     str_glue(
       "<p>If you need assistance or have questions, you can email me at <a href=\"mailto:{CONTACT_EMAIL}?subject=SWIMS data validation\">{CONTACT_EMAIL}</a> or call me at {CONTACT_PHONE}.</p>"
@@ -319,68 +348,35 @@ writeLines(
   useBytes = TRUE
 )
 message("Preview written to ", file.path(OUT_DIR, "preview.html"))
+if (interactive()) {
+  browseURL(normalizePath(file.path(OUT_DIR, "preview.html")))
+}
 
 
-# Drafts -----------------------------------------------------------------------
+# Outlook drafts ---------------------------------------------------------------
 
-log_drafted <- function(email_row, mode) {
+log_drafted <- function(email_row) {
   entry <- tibble(
     issue_id = email_row$issues[[1]]$issue_id,
     group_seq_no = as.character(email_row$group_seq_no),
     drafted = format(Sys.time(), "%Y-%m-%d %H:%M"),
-    mode = mode
+    mode = "outlook"
   )
   write_csv(entry, LOG_FILE, append = file.exists(LOG_FILE))
 }
 
-b64 <- function(x) gsub("\\s", "", jsonlite::base64_enc(charToRaw(enc2utf8(x))))
-
-# .eml with "X-Unsent: 1" opens as an unsent draft in desktop Outlook
-write_eml <- function(path, to, subject, html) {
-  body <- b64(paste0(
-    "<html><head><meta charset=\"utf-8\"></head><body>",
-    html,
-    "</body></html>"
-  ))
-  body_lines <- substring(
-    body,
-    seq(1, nchar(body), 76),
-    pmin(seq(76, nchar(body) + 75, 76), nchar(body))
+make_drafts <- nrow(ready) > 0 &&
+  ask(
+    sprintf(
+      "Check the preview. Create %d drafts (%d issues) in your Outlook?",
+      nrow(ready),
+      sum(ready$n_issues)
+    ),
+    default = FALSE
   )
-  lines <- c(
-    paste0("To: ", paste(to, collapse = ", ")),
-    paste0("Subject: =?UTF-8?B?", b64(subject), "?="),
-    "X-Unsent: 1",
-    "MIME-Version: 1.0",
-    "Content-Type: text/html; charset=\"utf-8\"",
-    "Content-Transfer-Encoding: base64",
-    "",
-    body_lines
-  )
-  writeBin(charToRaw(paste0(paste(lines, collapse = "\r\n"), "\r\n")), path)
-}
 
-if (MODE == "eml") {
-  eml_dir <- file.path(OUT_DIR, "eml")
-  dir.create(eml_dir, showWarnings = FALSE)
-  for (i in seq_len(nrow(ready))) {
-    e <- ready[i, ]
-    fname <- paste0(
-      make_clean_names(str_trunc(e$group_desc, 40, ellipsis = "")),
-      "_",
-      e$group_seq_no,
-      ".eml"
-    )
-    write_eml(file.path(eml_dir, fname), e$to[[1]], e$subject, e$html)
-    log_drafted(e, "eml")
-  }
-  message(nrow(ready), " .eml drafts written to ", eml_dir)
-}
-
-if (MODE == "outlook") {
-  outlook <- Microsoft365R::get_business_outlook(
-    shared_mbox_email = SHARED_MAILBOX
-  )
+if (make_drafts) {
+  outlook <- Microsoft365R::get_business_outlook()
   for (i in seq_len(nrow(ready))) {
     e <- ready[i, ]
     outlook$create_email(
@@ -389,11 +385,8 @@ if (MODE == "outlook") {
       subject = e$subject,
       to = e$to[[1]]
     )
-    log_drafted(e, "outlook")
+    log_drafted(e)
     message("Drafted ", i, "/", nrow(ready), ": ", e$group_desc)
   }
-  message(
-    "Done. Drafts are in the Drafts folder",
-    if (!is.null(SHARED_MAILBOX)) paste(" of", SHARED_MAILBOX)
-  )
+  message("Done. Drafts are in your Outlook Drafts folder")
 }

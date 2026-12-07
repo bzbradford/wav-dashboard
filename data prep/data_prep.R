@@ -608,8 +608,8 @@ validation_rules <- tribble(
   "air_temp"                   ,  -40 ,    40 , TRUE     ,       -50 ,        40 , "f_to_c"   ,
   "water_temp"                 ,   -1 ,    30 , TRUE     ,        -2 ,        40 , "f_to_c"   ,
   "d_o"                        ,    0 ,    25 , FALSE    ,         0 , Inf       , NA         ,
-  "d_o_saturation"             ,    0 ,   180 , FALSE    ,         0 , Inf       , NA         ,
-  "ph"                         ,    6 ,     9 , TRUE     ,         1 ,        14 , NA         ,
+  "d_o_saturation"             ,    0 ,   200 , FALSE    ,         0 , Inf       , NA         ,
+  "ph"                         ,  5.5 ,   9.5 , TRUE     ,         1 ,        14 , NA         ,
   "specific_cond"              ,    5 , 20000 , FALSE    ,         0 ,     50000 , "ms_to_us" ,
   "transparency"               ,    0 ,   120 , TRUE     ,         0 , Inf       , "cap_tube" ,
   "stream_width"               ,    0 ,   150 , TRUE     ,         0 , Inf       , NA         ,
@@ -626,7 +626,7 @@ validation_rules <- tribble(
   "biotic_index_score"         ,    1 ,     4 , FALSE    ,         0 , Inf       , NA         ,
   # derived DO checks, computed after the values above are cleaned (2nd pass)
   "calc_do_sat_conc"           ,    0 ,    25 , FALSE    , -Inf      , Inf       , NA         ,
-  "calc_do_sat"                ,    0 ,   180 , FALSE    , -Inf      , Inf       , NA         ,
+  "calc_do_sat"                ,    0 ,   200 , FALSE    , -Inf      , Inf       , NA         ,
   "calc_do_sat_diff"           ,  -20 ,    20 , TRUE     , -Inf      , Inf       , NA
 )
 
@@ -934,15 +934,19 @@ issues_flow_calc <- baseline_clean |>
   ) |>
   select(fsn, measure, status, problem)
 
-# DO % saturation doesn't match DO mg/L and water temp: one issue per fieldwork
+# DO % saturation doesn't match DO mg/L and water temp: one issue per fieldwork.
+# When % saturation was entered, only a mismatch counts: an unusual value is
+# already reported by the d_o_saturation range check
 issues_do <- issues_all |>
   filter(measure %in% c("calc_do_sat", "calc_do_sat_diff")) |>
-  distinct(fsn) |>
+  distinct(fsn, measure) |>
   left_join(
     baseline_clean |>
       select(fsn, d_o, d_o_saturation, water_temp, calc_do_sat),
     by = "fsn"
   ) |>
+  filter(measure == "calc_do_sat_diff" | is.na(d_o_saturation)) |>
+  distinct(fsn, .keep_all = TRUE) |>
   mutate(
     measure = "do_consistency",
     status = "flagged",
@@ -1091,6 +1095,21 @@ validation_issues <- bind_rows(issues_simple, issues_do, issues_flow_calc) |>
 validation_issues |>
   write_excel_csv("data-validation/validation_issues.csv", na = "")
 
+# keep a dated copy whenever the issues change, to track how many get fixed
+local({
+  dir <- "data-validation/history"
+  dir.create(dir, showWarnings = FALSE)
+  prev <- sort(list.files(dir, "^validation_issues_.*\\.csv$", full.names = TRUE))
+  new <- "data-validation/validation_issues.csv"
+  if (length(prev) == 0 || tools::md5sum(new) != tools::md5sum(last(prev))) {
+    file.copy(
+      new,
+      file.path(dir, paste0("validation_issues_", Sys.Date(), ".csv")),
+      overwrite = TRUE
+    )
+  }
+})
+
 message(
   "Validation issues: ",
   nrow(validation_issues),
@@ -1122,6 +1141,18 @@ dropped_fieldwork |>
 if (FALSE) {
   validation_issues |> count(year, measure, status) |> print(n = 100)
   validation_issues |> filter(year == 2026) |> view()
+
+  # issues still open in each snapshot, and how many from the first were fixed
+  snapshots <- list.files("data-validation/history", full.names = TRUE) |>
+    set_names(\(x) str_extract(x, "\\d{4}-\\d{2}-\\d{2}")) |>
+    map(\(f) read_csv(f, col_types = cols(.default = "c")))
+  tibble(
+    snapshot = names(snapshots),
+    open = map_int(snapshots, nrow),
+    fixed_since_first = map_int(snapshots, \(x) {
+      sum(!(snapshots[[1]]$issue_id %in% x$issue_id))
+    })
+  )
   dropped_fieldwork |> count(reason)
 }
 
