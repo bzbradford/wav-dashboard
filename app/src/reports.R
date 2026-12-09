@@ -111,8 +111,22 @@ check_report_tools <- function() {
   ok <- TRUE
 
   # rmarkdown uses pandoc to convert the knitted markdown to Typst; pandoc's
-  # Typst writer was added in 3.1.2
-  pandoc <- rmarkdown::find_pandoc()
+  # Typst writer was added in 3.1.2. Posit Connect sets RSTUDIO_PANDOC to its
+  # own older pandoc, so also look in Quarto's bundled tools (whatever version
+  # is installed under /opt/quarto). find_pandoc() picks the newest of these
+  # and caches it, so later render() calls use the same one.
+  pandoc <- rmarkdown::find_pandoc(
+    cache = FALSE,
+    dir = c(
+      Sys.getenv("RSTUDIO_PANDOC"),
+      dirname(Sys.which("pandoc")),
+      "~/opt/pandoc",
+      dirname(Sys.glob(c(
+        "/opt/quarto/*/bin/tools/*/pandoc",
+        "/opt/quarto/*/bin/tools/pandoc"
+      )))
+    )
+  )
   message(
     "Pandoc ",
     if (is.null(pandoc$dir)) "not found" else pandoc$version,

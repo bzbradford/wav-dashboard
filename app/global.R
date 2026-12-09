@@ -728,19 +728,4 @@ for (file in list.files("src", pattern = "\\.[Rr]$", full.names = TRUE)) {
 # PDF report toolchain (pandoc + typst); warns if reports can't be rendered.
 check_report_tools() # from src/reports.R
 
-# TEMPORARY MESSAGES
-message(
-  "pandoc candidates: ",
-  paste(
-    Sys.glob(c(
-      "/opt/quarto/*/bin/tools/*/pandoc",
-      "/opt/quarto/*/bin/tools/pandoc",
-      "/opt/rstudio-connect/ext/pandoc/*/pandoc",
-      "/usr/local/bin/pandoc",
-      "/usr/bin/pandoc"
-    )),
-    collapse = ", "
-  )
-)
-
 toc() # total startup time
