@@ -608,7 +608,7 @@ validation_rules <- tribble(
   "air_temp"                   ,  -40 ,    40 , TRUE     ,       -50 ,        40 , "f_to_c"   ,
   "water_temp"                 ,   -1 ,    30 , TRUE     ,        -2 ,        40 , "f_to_c"   ,
   "d_o"                        ,    0 ,    25 , FALSE    ,         0 , Inf       , NA         ,
-  "d_o_saturation"             ,    0 ,   200 , FALSE    ,         0 , Inf       , NA         ,
+  "d_o_saturation"             ,    0 ,   250 , FALSE    ,         0 , Inf       , NA         ,
   "ph"                         ,  5.5 ,   9.5 , TRUE     ,         1 ,        14 , NA         ,
   "specific_cond"              ,    5 , 20000 , FALSE    ,         0 ,     50000 , "ms_to_us" ,
   "transparency"               ,    0 ,   120 , TRUE     ,         0 , Inf       , "cap_tube" ,
@@ -626,7 +626,7 @@ validation_rules <- tribble(
   "biotic_index_score"         ,    1 ,     4 , FALSE    ,         0 , Inf       , NA         ,
   # derived DO checks, computed after the values above are cleaned (2nd pass)
   "calc_do_sat_conc"           ,    0 ,    25 , FALSE    , -Inf      , Inf       , NA         ,
-  "calc_do_sat"                ,    0 ,   200 , FALSE    , -Inf      , Inf       , NA         ,
+  "calc_do_sat"                ,    0 ,   250 , FALSE    , -Inf      , Inf       , NA         ,
   "calc_do_sat_diff"           ,  -20 ,    20 , TRUE     , -Inf      , Inf       , NA
 )
 
@@ -796,6 +796,10 @@ message(
 
 baseline_final <- baseline_clean |>
   select(-specific_cond_units) |> # all µS/cm now
+  # calculated DO saturation next to the entered value, so it shows in the app.
+  # calc_do_sat_conc (100% saturation mg/L at that temp) is just a step on the way
+  select(-calc_do_sat_conc) |>
+  relocate(calc_do_sat, calc_do_sat_diff, .after = d_o_saturation) |>
   arrange(station_id, date) |>
   filter(fsn %in% valid_fsn) |>
   drop_na(latitude, longitude)
@@ -879,23 +883,35 @@ flow_calc_fsn <- issues_all |>
     by = "fsn"
   )
 
+# float times (and so the velocity correction factor) may be left blank when the
+# stream is too shallow to float a tennis ball
+NO_FLOAT_MAX_DEPTH_FT <- 4 / 12
+
 issues_flow_calc <- baseline_clean |>
   filter(fsn %in% flow_calc_fsn$fsn) |>
   mutate(
+    no_float = is.na(average_surface_velocity) | average_surface_velocity == 0,
+    too_shallow = no_float &
+      coalesce(
+        average_stream_depth > 0 &
+          average_stream_depth < NO_FLOAT_MAX_DEPTH_FT,
+        FALSE
+      ),
     reason = pmap_chr(
       list(
         velocity_correction_factor,
         stream_width,
         average_stream_depth,
         length_assessed,
-        average_surface_velocity
+        no_float,
+        too_shallow
       ),
-      \(vcf, w, d, l, v) {
+      \(vcf, w, d, l, no_float, too_shallow) {
         m <- c(
           "stream width"[is.na(w) || w == 0],
           "stream depths"[is.na(d) || d == 0],
           "length assessed"[is.na(l) || l == 0],
-          "float times"[is.na(v) || v == 0]
+          "float times"[no_float && !too_shallow]
         )
         zero_part <- if (length(m) > 0) {
           paste0(
@@ -909,7 +925,7 @@ issues_flow_calc <- baseline_clean |>
           )
         }
         # VCF is a SWIMS drop-down (blank, 0.8 or 0.9), so it can only be unset
-        vcf_part <- if (is.na(vcf)) {
+        vcf_part <- if (is.na(vcf) && !too_shallow) {
           "no velocity correction factor was selected (0.8 for a rocky bottom or 0.9 for a muddy/sandy bottom)"
         }
         parts <- c(zero_part, vcf_part)
@@ -928,10 +944,17 @@ issues_flow_calc <- baseline_clean |>
       paste0(
         "SWIMS couldn't calculate streamflow because ",
         reason,
-        ". Please fill in the missing values."
+        ". Please fill in the missing values.",
+        if_else(
+          str_detect(reason, "float times"),
+          " Float times can be left blank only if the stream was too shallow to float a tennis ball (average depth under 4 inches).",
+          ""
+        )
       )
     )
   ) |>
+  # shallow and nothing else missing: velocity just couldn't be measured
+  filter(!(too_shallow & is.na(reason))) |>
   select(fsn, measure, status, problem)
 
 # DO % saturation doesn't match DO mg/L and water temp: one issue per fieldwork.
@@ -1102,10 +1125,13 @@ local({
   prev <- sort(list.files(dir, "^validation_issues_.*\\.csv$", full.names = TRUE))
   new <- "data-validation/validation_issues.csv"
   if (length(prev) == 0 || tools::md5sum(new) != tools::md5sum(last(prev))) {
+    # date and time in the name, so a second run on the same day adds a file
     file.copy(
       new,
-      file.path(dir, paste0("validation_issues_", Sys.Date(), ".csv")),
-      overwrite = TRUE
+      file.path(
+        dir,
+        paste0("validation_issues_", format(Sys.time(), "%Y-%m-%d_%H%M"), ".csv")
+      )
     )
   }
 })
@@ -1141,18 +1167,7 @@ dropped_fieldwork |>
 if (FALSE) {
   validation_issues |> count(year, measure, status) |> print(n = 100)
   validation_issues |> filter(year == 2026) |> view()
-
-  # issues still open in each snapshot, and how many from the first were fixed
-  snapshots <- list.files("data-validation/history", full.names = TRUE) |>
-    set_names(\(x) str_extract(x, "\\d{4}-\\d{2}-\\d{2}")) |>
-    map(\(f) read_csv(f, col_types = cols(.default = "c")))
-  tibble(
-    snapshot = names(snapshots),
-    open = map_int(snapshots, nrow),
-    fixed_since_first = map_int(snapshots, \(x) {
-      sum(!(snapshots[[1]]$issue_id %in% x$issue_id))
-    })
-  )
+  # progress across history snapshots: source("data-validation/issue_progress.R")
   dropped_fieldwork |> count(reason)
 }
 

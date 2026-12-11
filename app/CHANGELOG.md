@@ -1,3 +1,10 @@
+**Dec 2026**
+
+- The calculated DO saturation (calc_do_sat) and its difference from the reported saturation (calc_do_sat_diff) now sit next to DO saturation in the baseline data table, with units. The intermediate calc_do_sat_conc column was removed
+- Hovering a DO bar on the baseline chart shows the % saturation calculated from DO and water temperature when none was reported, and shows both reported and calculated values when they differ by more than 20 points. Reported values were often capped at 150%, the top of the saturation chart volunteers use
+- DO saturation up to 250% is no longer flagged as suspect, since afternoon readings in plant-rich streams can be that high
+- Volunteers are no longer asked to fill in missing float times when the stream's average depth is under 4 inches, too shallow to float a tennis ball
+
 **Nov 2026**
 
 - Station PDF reports are now rendered with Typst instead of LaTeX, so the server no longer needs a TeX installation (it needs typst, which comes with Quarto)

@@ -203,6 +203,8 @@ baseline_data <- load_csv("baseline_data.csv") |>
   add_units("air_temp", "°C") |>
   add_units("d_o", "mg/L") |>
   add_units("d_o_saturation", "%") |>
+  add_units("calc_do_sat", "%") |>
+  add_units("calc_do_sat_diff", "%") |>
   add_units("transparency", "cm") |>
   add_units("transparency_tube_length", "cm") |>
   add_units("specific_cond", "μS/cm") |>

@@ -59,6 +59,22 @@ plotly_baseline <- function(df) {
       label = case_when(
         is.na(d_o_saturation) ~ paste0(d_o, " mg/L"),
         TRUE ~ paste0(d_o, " mg/L<br>", d_o_saturation, "% sat")
+      ),
+      # hover adds the saturation calculated from DO and water temperature when
+      # none was reported, or when the reported one doesn't match it
+      sat_mismatch = abs(d_o_saturation - calc_do_sat) > DO_SAT_MAX_DIFF,
+      hover = paste0(
+        d_o,
+        " mg/L",
+        case_when(
+          sat_mismatch ~
+            str_glue(
+              "<br>{d_o_saturation}% sat (reported)<br>{calc_do_sat}% sat (calculated)"
+            ),
+          !is.na(d_o_saturation) ~ str_glue("<br>{d_o_saturation}% sat"),
+          !is.na(calc_do_sat) ~ str_glue("<br>{calc_do_sat}% sat (calculated)"),
+          .default = ""
+        )
       )
     ) |>
     rowwise() |>
@@ -101,13 +117,14 @@ plotly_baseline <- function(df) {
       x = ~datetime,
       y = ~d_o,
       text = ~label,
+      customdata = ~hover,
       marker = list(
         color = ~do_color,
         line = list(color = "black", width = 0.5)
       ),
       type = "bar",
       width = 15 * (1000 * 60 * 60 * 24), # milliseconds per day
-      hovertemplate = "%{y}"
+      hovertemplate = "%{customdata}"
     ) |>
     add_trace(
       data = temp_data,
