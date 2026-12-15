@@ -10,9 +10,9 @@ id = "5d2be5ab-04ef-402c-a608-151a7dcf8a39"
 dashboard_url = "https://connect.doit.wisc.edu/connect/#/apps/5d2be5ab-04ef-402c-a608-151a7dcf8a39"
 direct_url = "https://connect.doit.wisc.edu/content/5d2be5ab-04ef-402c-a608-151a7dcf8a39/"
 logs_url = "https://connect.doit.wisc.edu/connect/#/apps/5d2be5ab-04ef-402c-a608-151a7dcf8a39/logs"
-deployed_at = "2026-12-11T20:32:32.152Z"
-bundle_id = "5459"
-bundle_url = "https://connect.doit.wisc.edu/__api__/v1/content/5d2be5ab-04ef-402c-a608-151a7dcf8a39/bundles/5459/download"
+deployed_at = "2026-12-15T19:10:41.474Z"
+bundle_id = "5462"
+bundle_url = "https://connect.doit.wisc.edu/__api__/v1/content/5d2be5ab-04ef-402c-a608-151a7dcf8a39/bundles/5462/download"
 files = [
     ".RData",
     ".Renviron",

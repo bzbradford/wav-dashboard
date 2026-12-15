@@ -7,7 +7,7 @@ recentStationsUI <- function() {
     p(em(
       "The most recent 5 stations you have selected are shown below. Click 'Select' to re-select any station."
     )),
-    dataTableOutput(ns("table"), fill = F),
+    uiOutput(ns("table")),
     p(
       actionButton(ns("clear_list"), "Clear list"),
       align = "right",
@@ -96,28 +96,47 @@ recentStationsServer <- function(main_rv) {
           )
       })
 
-      # render table
-      output$table <- renderDataTable(
-        recent_stns_table(),
-        server = FALSE,
-        # row numbers removed: they rendered as an unlabeled, empty column header
-        rownames = FALSE,
-        selection = "none",
-        escape = FALSE,
-        options = list(
-          autoWidth = TRUE,
-          responsive = TRUE,
-          paging = FALSE,
-          bFilter = FALSE,
-          bSort = FALSE,
-          bInfo = FALSE,
-          columnDefs = list(
-            list(targets = 0:6, className = "align-middle"),
-            list(targets = 2, className = "dt-right"),
-            list(targets = c(0, 1, 4, 5, 6), className = "dt-center")
+      # render table. A plain HTML table rather than DT: it's only 5 rows and
+      # needs no sorting or paging, and DT destroys and rebuilds its widget on
+      # every change (on every station change, for the Current arrow), which
+      # flashes an empty table. This swaps the new rows in at once.
+      output$table <- renderUI({
+        df <- recent_stns_table()
+        align <- c(
+          Current = "text-center",
+          Action = "text-center",
+          ID = "text-end",
+          Baseline = "text-center",
+          Nutrient = "text-center",
+          Thermistor = "text-center"
+        )
+        cell <- function(tag, col, x) {
+          tag(class = if (col %in% names(align)) align[[col]], x)
+        }
+        # ID and Name are plain text; the other columns hold HTML snippets
+        is_html <- !names(df) %in% c("ID", "Name")
+
+        div(
+          class = "table-responsive",
+          tags$table(
+            class = "table table-sm align-middle",
+            tags$thead(tags$tr(
+              lapply(names(df), \(col) {
+                cell(tags$th, col, col) |>
+                  tagAppendAttributes(scope = "col")
+              })
+            )),
+            tags$tbody(
+              lapply(seq_len(nrow(df)), \(i) {
+                tags$tr(lapply(seq_along(df), \(j) {
+                  x <- as.character(df[[j]][i])
+                  cell(tags$td, names(df)[j], if (is_html[j]) HTML(x) else x)
+                }))
+              })
+            )
           )
         )
-      )
+      })
     }
   )
 }

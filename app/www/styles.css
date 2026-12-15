@@ -383,6 +383,13 @@ a:focus :not(.btn):not(.fas) {
   caret-color: transparent;
 }
 
+/* shown in the dropdown when a search matches nothing (see ghostSelectize) */
+.selectize-dropdown .wav-no-results {
+  padding: 5px 8px;
+  color: #6c757d;
+  font-style: italic;
+}
+
 .selectize-input.wav-ghost>input::placeholder {
   color: #6c757d;
   opacity: 1;

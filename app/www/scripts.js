@@ -171,6 +171,9 @@ function ghostSelectize(root) {
       z[name] = function (e) {
         if (fn && fn(e) === false) return;
         allowTyping = z.isFocused && (name === 'onPaste' || (e.key && e.key.length === 1));
+        // selectize hides the search box when its dropdown closes (Escape,
+        // after a pick) and then swallows keystrokes; bring it back
+        if (allowTyping && z.isInputHidden) z.showInput();
         try { return orig.apply(this, arguments); } finally { allowTyping = false; }
       };
     }
@@ -193,6 +196,30 @@ function ghostSelectize(root) {
     });
     wrap('onPaste', unsettle);
 
+    // When a search matches nothing, selectize closes the dropdown, and in
+    // single mode closing also clears the search text and hides the search
+    // box, so the user is bumped out mid-typing and left with a blank box.
+    // Instead keep the box and dropdown open with a "no matches" message, so
+    // the typo can be fixed with Backspace.
+    var refreshing = false;
+    var origRefresh = z.refreshOptions;
+    z.refreshOptions = function (triggerDropdown) {
+      refreshing = true;
+      try { origRefresh.apply(this, arguments); } finally { refreshing = false; }
+      var query = $inp.val().trim();
+      if (triggerDropdown !== false && z.isFocused && query &&
+          !z.$dropdown_content.find('[data-selectable]').length) {
+        $('<div class="wav-no-results">').text('No matches for "' + query + '"')
+          .appendTo(z.$dropdown_content);
+        if (!z.isOpen) z.open();
+      }
+    };
+    var origClose = z.close;
+    z.close = function () {
+      if (refreshing && z.isFocused && $inp.val().trim()) return;
+      return origClose.apply(this, arguments);
+    };
+
     function update() {
       var ghost = z.isFocused && z.items.length > 0 && !settled;
       var label = ghost ? $ctl.children('.item').first().text() : '';
@@ -211,6 +238,12 @@ function ghostSelectize(root) {
     z.on('blur', function () { settled = false; update(); });
     z.on('item_add', function () { settled = z.isFocused; update(); });
     z.on('dropdown_open', unsettle);
+    // closing (eg Escape) hides the search box, and with the selected item
+    // also hidden by the ghost style, the box would look blank
+    z.on('dropdown_close', function () {
+      if (z.isFocused && z.isInputHidden) z.showInput();
+      update();
+    });
     z.on('type', update);
     $inp.on('input', update);
   });
@@ -222,6 +255,11 @@ document.addEventListener('DOMContentLoaded', function () {
   fixSelectizeAutocomplete(document);
   ghostSelectize(document);
   new MutationObserver(function (mutations) {
+    // Collect each distinct parent once. Scanning the parent once per added
+    // node made big inserts quadratic: re-rendering the station dropdown's
+    // 1000 options, or redrawing the map's markers, re-scanned the same
+    // parent's 1000+ children for every one of them.
+    var roots = new Set();
     mutations.forEach(function (m) {
       if (m.type === 'attributes') {
         if (m.target.closest && m.target.closest('.selectize-input')) {
@@ -230,13 +268,15 @@ document.addEventListener('DOMContentLoaded', function () {
         return;
       }
       m.addedNodes.forEach(function (n) {
-        if (n.nodeType === 1) {
-          markNewTabLinks(n.parentNode || n);
-          labelMapControls(n.parentNode || n);
-          fixSelectizeAutocomplete(n.parentNode || n);
-          ghostSelectize(n.parentNode || n);
-        }
+        if (n.nodeType === 1) roots.add(n.parentNode || n);
       });
+    });
+    roots.forEach(function (root) {
+      if (!root.isConnected) return;
+      markNewTabLinks(root);
+      labelMapControls(root);
+      fixSelectizeAutocomplete(root);
+      ghostSelectize(root);
     });
   }).observe(document.body, {
     childList: true,

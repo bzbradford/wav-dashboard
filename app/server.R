@@ -48,23 +48,31 @@ server <- function(input, output, session) {
   })
 
   # set cur_stn based on input$station
-  observe({
-    req(rv$avail_stns)
-    stn <- req(input$station)
-
-    rv$cur_stn <- filter(all_pts, station_id == stn)
+  observeEvent(input$station, {
+    rv$cur_stn <- filter(all_pts, station_id == req(input$station))
   })
 
-  ## stn_list() ----
-  # creates a list for selectInput based on avail_stns
-  stn_list <- reactive({
-    stns <- req(rv$avail_stns)
-    if (nrow(stns) > 0) {
-      all_stn_list[all_stn_list %in% stns$station_id]
-    } else {
-      list()
+  ## show_stn_on_map() ----
+  # The station selector lists every station, but the map and station lists
+  # only show stations matching the map filters. Widen the filters (all station
+  # types, ANY year, plus the station's most recent year) so `id` is included.
+  show_stn_on_map <- function(id) {
+    stn <- filter(all_stns, station_id == id)
+    years <- isolate(input$`map-stn_years`)
+    if (is.null(years)) {
+      years <- stn_year_choices[1:4] # map inputs not initialized yet
     }
-  })
+    new_years <- union(
+      years,
+      max(c(as.character(stn$max_fw_year), last(stn_year_choices)))
+    )
+    updateCheckboxGroupInput(
+      inputId = "map-stn_types",
+      selected = unlist(stn_type_choices)
+    )
+    updateCheckboxGroupInput(inputId = "map-stn_years", selected = new_years)
+    updateRadioButtons(inputId = "map-year_exact_match", selected = FALSE)
+  }
 
   # Event reactives ----
 
@@ -87,19 +95,10 @@ server <- function(input, output, session) {
       stn_name <- all_stns[all_stns$station_id == selected, ]$station_name
       rv$initial_stn <- selected
 
-      # BUG FIX: if the station has no data in the default map years it isn't
-      # in the station list, so the bookmarked station silently failed to load
-      # (affected ~half of all stations). Expand the year filter to include it.
-      stn_max_yr <- all_stns[all_stns$station_id == selected, ]$max_fw_year
+      # if the station has no data in the default map years it isn't in the
+      # filtered station list, so expand the filters to include it
       if (!(selected %in% initial_avail_stns$station_id)) {
-        new_years <- union(
-          stn_year_choices[1:4],
-          max(c(as.character(stn_max_yr), last(stn_year_choices)))
-        )
-        updateCheckboxGroupInput(
-          inputId = "map-stn_years",
-          selected = new_years
-        )
+        show_stn_on_map(selected)
       }
 
       list(
@@ -128,49 +127,45 @@ server <- function(input, output, session) {
     })
   })
 
-  ## stn_list => updateSelectInput ----
-  # if the previously selected station is still in the list, keep it selected
-  # otherwise pick a random station from the list
+  ## stn_list => update selected station ----
+  # The selector always lists every station so any station can be searched
+  # for. When the map filters change and hide the current station, move to the
+  # geographically nearest station that is still shown.
   observeEvent(rv$stn_list, ignoreInit = TRUE, {
     stations <- rv$stn_list
     req(length(stations) > 0)
-    selected <- ""
-    cur_stn <- rv$cur_stn
 
-    # pick the initial station, either from URL or random, on load
+    # on load, fill the selector and pick the initial station (from URL or
+    # random), once the map filters include it (see startup)
     if (rv$init) {
       selected <- req(rv$initial_stn)
-      # wait until the map filters include the initial station (see startup)
       req(selected %in% stations)
       rv$init <- FALSE
-
-      # if current station is still in the list, keep it selected
-    } else if (input$station %in% stations) {
-      selected <- input$station
-
-      # pick the geographically nearest station
-    } else if (length(stations) > 0) {
-      # last_pt <- last_valid_stn()
-      if (!is.null(cur_stn)) {
-        # find geographically nearest station
-        avail_pts <- all_pts |> filter(station_id %in% stations)
-        selected <- avail_pts[
-          st_nearest_feature(cur_stn, avail_pts),
-        ]$station_id
-      } else {
-        selected <- stations[sample(seq_along(stations), 1)]
-      }
-    } else {
-      # keep the current station selected in a one-item list
-      stations <- all_stn_list[all_stn_list %in% cur_stn$station_id]
-      selected <- stations
+      updateSelectInput(
+        inputId = "station",
+        choices = all_stn_list,
+        selected = selected
+      )
+      return()
     }
 
-    updateSelectInput(
-      inputId = "station",
-      choices = stations,
-      selected = selected
-    )
+    cur_stn <- rv$cur_stn
+    req(!(input$station %in% stations))
+    selected <- if (!is.null(cur_stn)) {
+      avail_pts <- all_pts |> filter(station_id %in% stations)
+      avail_pts[st_nearest_feature(cur_stn, avail_pts), ]$station_id
+    } else {
+      stations[[sample(seq_along(stations), 1)]]
+    }
+    updateSelectInput(inputId = "station", selected = selected)
+  })
+
+  ## station => widen map filters ----
+  # a station picked from the selector may be hidden by the map filters
+  observeEvent(input$station, {
+    id <- input$station
+    req(!rv$init, id, !(id %in% rv$stn_list))
+    show_stn_on_map(id)
   })
 
   ## cur_stn => announce to screen readers ----
@@ -269,26 +264,11 @@ server <- function(input, output, session) {
   })
 
   ## recent_stn => select a recent station ----
-  # see 'recent_stations.R'
-  # modify map selections to ensure the station shows up in the available stations
+  # see 'recent_stations.R'. The station => widen map filters observer makes
+  # sure it shows up on the map.
   observeEvent(input$recent_stn, {
     id <- input$recent_stn
     stn <- all_stns |> filter(station_id == id)
-
-    if (!(id %in% rv$stn_list)) {
-      # desired station not in list, need to remove restrictions
-      # keep current year select, add the most recent year from the desired station
-      new_years <- union(
-        max(c(stn$max_fw_year, last(stn_year_choices))),
-        input$`map-stn_years`
-      )
-      updateCheckboxGroupInput(
-        inputId = "map-stn_types",
-        selected = station_types
-      )
-      updateCheckboxGroupInput(inputId = "map-stn_years", selected = new_years)
-      updateRadioButtons(inputId = "map-year_exact_match", selected = FALSE)
-    }
     updateSelectInput(inputId = "station", selected = id)
     leafletProxy("map-map") |>
       setView(

@@ -186,6 +186,7 @@ message("Total stations: ", nrow(stn_list))
 if (FALSE) {
   stn_list |> filter(is.na(station_name))
   stn_list |> filter(is.na(county_name))
+  stn_list |> filter(station_id == 10048579)
 }
 
 ## Export full station list ----
@@ -294,6 +295,9 @@ if (FALSE) {
 
   baseline_obs |>
     filter(date >= "2026-1-1")
+
+  baseline_obs |>
+    filter(station_id == 10048579)
 }
 
 
@@ -604,30 +608,30 @@ if (FALSE) {
 #              0 is removed
 #     cap_tube transparency capped at the tube length (replaces max per row)
 validation_rules <- tribble(
-  ~measure                     , ~min , ~max  , ~zero_ok , ~hard_min , ~hard_max , ~fix       ,
-  "air_temp"                   ,  -40 ,    40 , TRUE     ,       -50 ,        40 , "f_to_c"   ,
-  "water_temp"                 ,   -1 ,    30 , TRUE     ,        -2 ,        40 , "f_to_c"   ,
-  "d_o"                        ,    0 ,    25 , FALSE    ,         0 , Inf       , NA         ,
-  "d_o_saturation"             ,    0 ,   250 , FALSE    ,         0 , Inf       , NA         ,
-  "ph"                         ,  5.5 ,   9.5 , TRUE     ,         1 ,        14 , NA         ,
-  "specific_cond"              ,    5 , 20000 , FALSE    ,         0 ,     50000 , "ms_to_us" ,
-  "transparency"               ,    0 ,   120 , TRUE     ,         0 , Inf       , "cap_tube" ,
-  "stream_width"               ,    0 ,   150 , TRUE     ,         0 , Inf       , NA         ,
-  "average_stream_depth"       ,    0 ,     6 , TRUE     ,         0 , Inf       , NA         ,
-  "length_assessed"            ,    0 , Inf   , TRUE     ,         0 , Inf       , NA         ,
-  "cross_sectional_area"       ,    0 , Inf   , TRUE     ,         0 , Inf       , NA         ,
-  "average_surface_velocity"   ,    0 ,     6 , TRUE     ,         0 , Inf       , NA         ,
-  "corrected_surface_velocity" ,    0 , Inf   , TRUE     ,         0 , Inf       , NA         ,
-  "entered_streamflow"         ,    0 ,  2000 , TRUE     ,         0 , Inf       , NA         ,
-  "calculated_streamflow"      ,    0 , Inf   , TRUE     ,         0 , Inf       , NA         ,
-  "corrected_streamflow"       ,    0 ,   250 , TRUE     ,         0 , Inf       , NA         ,
-  "streamflow"                 ,    0 ,   300 , TRUE     ,         0 , Inf       , NA         ,
-  "biotic_index_total_animals" ,    1 ,    22 , FALSE    ,         0 , Inf       , NA         ,
-  "biotic_index_score"         ,    1 ,     4 , FALSE    ,         0 , Inf       , NA         ,
+  ~measure                     , ~min  , ~max    , ~zero_ok , ~hard_min , ~hard_max , ~fix       ,
+  "air_temp"                   , -40   ,    40   , TRUE     ,       -50 ,        40 , "f_to_c"   ,
+  "water_temp"                 ,  -1   ,    30   , TRUE     ,        -2 ,        40 , "f_to_c"   ,
+  "d_o"                        ,   0   ,    25   , FALSE    ,         0 , Inf       , NA         ,
+  "d_o_saturation"             ,   0   ,   250   , FALSE    ,         0 , Inf       , NA         ,
+  "ph"                         ,   5.5 ,     9.5 , TRUE     ,         1 ,        14 , NA         ,
+  "specific_cond"              ,   5   , 20000   , FALSE    ,         0 ,     50000 , "ms_to_us" ,
+  "transparency"               ,   0   ,   120   , TRUE     ,         0 , Inf       , "cap_tube" ,
+  "stream_width"               ,   0   ,   150   , TRUE     ,         0 , Inf       , NA         ,
+  "average_stream_depth"       ,   0   ,     6   , TRUE     ,         0 , Inf       , NA         ,
+  "length_assessed"            ,   0   , Inf     , TRUE     ,         0 , Inf       , NA         ,
+  "cross_sectional_area"       ,   0   , Inf     , TRUE     ,         0 , Inf       , NA         ,
+  "average_surface_velocity"   ,   0   ,     6   , TRUE     ,         0 , Inf       , NA         ,
+  "corrected_surface_velocity" ,   0   , Inf     , TRUE     ,         0 , Inf       , NA         ,
+  "entered_streamflow"         ,   0   ,  2000   , TRUE     ,         0 , Inf       , NA         ,
+  "calculated_streamflow"      ,   0   , Inf     , TRUE     ,         0 , Inf       , NA         ,
+  "corrected_streamflow"       ,   0   ,   250   , TRUE     ,         0 , Inf       , NA         ,
+  "streamflow"                 ,   0   ,   300   , TRUE     ,         0 , Inf       , NA         ,
+  "biotic_index_total_animals" ,   1   ,    22   , FALSE    ,         0 , Inf       , NA         ,
+  "biotic_index_score"         ,   1   ,     4   , FALSE    ,         0 , Inf       , NA         ,
   # derived DO checks, computed after the values above are cleaned (2nd pass)
-  "calc_do_sat_conc"           ,    0 ,    25 , FALSE    , -Inf      , Inf       , NA         ,
-  "calc_do_sat"                ,    0 ,   250 , FALSE    , -Inf      , Inf       , NA         ,
-  "calc_do_sat_diff"           ,  -20 ,    20 , TRUE     , -Inf      , Inf       , NA
+  "calc_do_sat_conc"           ,   0   ,    25   , FALSE    , -Inf      , Inf       , NA         ,
+  "calc_do_sat"                ,   0   ,   250   , FALSE    , -Inf      , Inf       , NA         ,
+  "calc_do_sat_diff"           , -20   ,    20   , TRUE     , -Inf      , Inf       , NA
 )
 
 # a fieldwork event "has baseline data" if any of these have a value
@@ -1122,7 +1126,11 @@ validation_issues |>
 local({
   dir <- "data-validation/history"
   dir.create(dir, showWarnings = FALSE)
-  prev <- sort(list.files(dir, "^validation_issues_.*\\.csv$", full.names = TRUE))
+  prev <- sort(list.files(
+    dir,
+    "^validation_issues_.*\\.csv$",
+    full.names = TRUE
+  ))
   new <- "data-validation/validation_issues.csv"
   if (length(prev) == 0 || tools::md5sum(new) != tools::md5sum(last(prev))) {
     # date and time in the name, so a second run on the same day adds a file
@@ -1130,7 +1138,11 @@ local({
       new,
       file.path(
         dir,
-        paste0("validation_issues_", format(Sys.time(), "%Y-%m-%d_%H%M"), ".csv")
+        paste0(
+          "validation_issues_",
+          format(Sys.time(), "%Y-%m-%d_%H%M"),
+          ".csv"
+        )
       )
     )
   }
