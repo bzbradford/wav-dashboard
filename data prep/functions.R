@@ -115,6 +115,45 @@ try_convert_numeric <- function(df, cols) {
   invisible(converted)
 }
 
+# SWIMS exports local time with no zone, 1 h late during daylight saving time
+swims_time <- function(x) {
+  x <- force_tz(x, "America/Chicago")
+  x - hours(as.integer(dst(x)))
+}
+
+# decimal hour of the day (from a date-time), and back to text, eg 13.5 -> "1:30 PM"
+decimal_hour <- function(x) {
+  hour(x) + minute(x) / 60 + second(x) / 3600
+}
+
+fmt_hour <- function(x) {
+  min <- round(x * 3600) %/% 60
+  h <- (min %/% 60) %% 24
+  out <- sprintf(
+    "%.0f:%02.0f %s",
+    (h + 11) %% 12 + 1,
+    min %% 60,
+    if_else(h < 12, "AM", "PM")
+  )
+  out[is.na(x)] <- NA_character_
+  out
+}
+
+# transparency entered as text: ">120", "120+" or "clear" mean the bottom was
+# visible, so the reading is the tube length. A number with stray characters
+# ("120`") is that number. Anything else stays NA
+BOTTOM_VISIBLE <- regex(
+  "^\\s*(>\\s*\\d+|\\d+\\s*\\+|clear)\\s*$",
+  ignore_case = TRUE
+)
+tube_text <- function(x, tube_length) {
+  case_when(
+    str_detect(x, BOTTOM_VISIBLE) ~ tube_length,
+    str_detect(x, "^\\W*\\d*\\.?\\d+\\W*$") ~
+      as.numeric(str_extract(x, "\\d*\\.?\\d+"))
+  )
+}
+
 # format numbers for messages without floating point noise (88.4, not 88.400000000000006)
 fmt_num <- function(x, digits = 6) {
   out <- trimws(formatC(signif(x, digits), digits = digits, format = "fg"))
@@ -259,10 +298,14 @@ compare_fieldwork <- function(..., col = "fsn") {
 #' "removed", "converted", "capped" or "flagged") and a short `msg` for the
 #' dashboard's data_validation column.
 #'
-#' Order of operations: NaN (non-numeric entry) -> removed; otherwise try the
-#' rule's automatic `fix`; then values outside hard_min/hard_max are removed and
-#' values outside min/max (or zero when !zero_ok) are kept but flagged.
-validate_measures <- function(df, rules) {
+#' `entered` (fsn, measure, entered) is the text typed into SWIMS for
+#' non-numeric entries, which some fixes can still read.
+#'
+#' Order of operations: try the rule's automatic `fix` (non-numeric entries the
+#' fix can't read are removed); then values outside hard_min/hard_max are
+#' removed and values outside min/max (or zero when !zero_ok) are kept but
+#' flagged.
+validate_measures <- function(df, rules, entered) {
   df |>
     select(
       fsn,
@@ -272,6 +315,7 @@ validate_measures <- function(df, rules) {
     ) |>
     pivot_longer(all_of(rules$measure), names_to = "measure") |>
     left_join(rules, by = "measure") |>
+    left_join(entered, by = c("fsn", "measure")) |>
     mutate(
       stated_ms = specific_cond_units %in% "mS/cm",
       # transparency can't exceed the tube; only trust standard tube lengths
@@ -283,6 +327,7 @@ validate_measures <- function(df, rules) {
       max = if_else(fix %in% "cap_tube", tube_length, max),
       is_nan = is.nan(value),
       fixed = case_when(
+        is_nan & fix %in% "cap_tube" ~ tube_text(entered, tube_length),
         is_nan ~ NA,
         fix %in% "f_to_c" & value > hard_max ~ f_to_c(value),
         # specific_cond is µS/cm here, with stated mS/cm already converted
@@ -290,9 +335,10 @@ validate_measures <- function(df, rules) {
           1000,
         fix %in% "ms_to_us" & stated_ms & value > hard_max ~ value / 1000,
         fix %in% "cap_tube" & value > max ~ max,
+        fix %in% "am_to_pm" & value < min ~ value + 12,
         .default = value
       ),
-      was_fixed = !is.na(value) & !is_nan & fixed != value,
+      was_fixed = !is.na(fixed) & (is_nan | fixed != value),
       impossible = !is.na(fixed) &
         (fixed < hard_min |
           fixed > hard_max |
@@ -301,10 +347,10 @@ validate_measures <- function(df, rules) {
         (fixed < min | fixed > max | (fixed == 0 & !zero_ok)),
       new_value = if_else(impossible, NA, fixed),
       status = case_when(
-        is_nan ~ "not_a_number",
-        is.na(value) ~ NA,
+        is_nan & is.na(fixed) ~ "not_a_number",
+        is.na(fixed) ~ NA,
         impossible ~ "removed",
-        was_fixed & fix %in% "cap_tube" ~ "capped",
+        was_fixed & fix %in% "cap_tube" & !is_nan ~ "capped",
         was_fixed ~ "converted",
         unusual ~ "flagged",
         .default = NA
@@ -321,6 +367,17 @@ validate_measures <- function(df, rules) {
           str_glue(
             "{measure} value {fmt_num(value)} capped to tube length {fmt_num(new_value)}"
           ),
+        status == "converted" & is_nan ~
+          str_glue(
+            "{measure} '{entered}' read as {fmt_num(new_value)} cm",
+            "{if_else(str_detect(entered, BOTTOM_VISIBLE), ' (tube length)', '')}"
+          ),
+        status == "converted" & fix %in% "am_to_pm" ~
+          str_glue(
+            "start time {fmt_hour(value)} changed to {fmt_hour(new_value)}"
+          ),
+        status == "flagged" & fix %in% "am_to_pm" ~
+          str_glue("start time {fmt_hour(value)} suspect"),
         status == "converted" & unusual ~
           str_glue(
             "{measure} converted from {fmt_num(value)} to {fmt_num(new_value)}, still suspect"

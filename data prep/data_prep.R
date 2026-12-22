@@ -204,6 +204,8 @@ baseline_raw <- baseline_xl |>
   select(
     fsn = fieldwork_seq_no,
     datetime = start_date_time,
+    # only used to check the start time (see "Data validation")
+    end_datetime = end_date_time,
     station_id,
     air_temp = ambient_air_temp,
     water_temp,
@@ -212,6 +214,8 @@ baseline_raw <- baseline_xl |>
     ph,
     specific_cond,
     specific_cond_units,
+    transparency_rep1,
+    transparency_rep2,
     transparency = transparency_avg,
     transparency_tube_length,
     weather_conditions,
@@ -222,7 +226,7 @@ baseline_raw <- baseline_xl |>
     fieldwork_comment,
     additional_comments
   ) |>
-  mutate(datetime = with_tz(datetime, "America/Chicago")) |>
+  mutate(across(c(datetime, end_datetime), swims_time)) |>
   mutate(date = as_date(datetime), .after = datetime) |>
   mutate(suppressWarnings(across(c(fsn, station_id), as.integer))) |>
   # SWIMS lets volunteers pick mS/cm or µS/cm (older data say UMHOS/CM, which
@@ -245,6 +249,8 @@ baseline_nan <- baseline_raw |>
     "d_o_saturation",
     "ph",
     "specific_cond",
+    "transparency_rep1",
+    "transparency_rep2",
     "transparency",
     "transparency_tube_length"
   ))
@@ -260,6 +266,8 @@ baseline_obs <- baseline_raw |>
       d_o_saturation,
       ph,
       specific_cond,
+      transparency_rep1,
+      transparency_rep2,
       transparency,
       transparency_tube_length
     ),
@@ -312,7 +320,6 @@ flow_raw <- flow_xl |>
     datetime = start_date_time,
     station_id,
     flow_method_used,
-    current_stream_conditions,
     stream_width,
     average_stream_depth,
     cross_sectional_area,
@@ -329,7 +336,7 @@ flow_raw <- flow_xl |>
     group_desc,
     fieldwork_comment
   ) |>
-  mutate(datetime = with_tz(datetime, "America/Chicago")) |>
+  mutate(datetime = swims_time(datetime)) |>
   mutate(date = as_date(datetime), .after = datetime) |>
   mutate(across(c(fsn, station_id), as.integer)) |>
   distinct(fsn, station_id, date, .keep_all = T) |>
@@ -383,14 +390,9 @@ if (FALSE) {
 
   flow_obs |> filter(station_id == 10059011) |> view()
 
-  # shows need to set timezone correctly
+  # start times should peak mid-morning (see swims_time())
   tz(flow_obs$datetime)
   hist(hour(flow_obs$datetime))
-
-  flow_obs$datetime |>
-    with_tz("America/Chicago") |>
-    hour() |>
-    hist()
 }
 
 
@@ -425,7 +427,7 @@ macro_raw <- macro_xl |>
     group_desc,
     fieldwork_comment
   ) |>
-  mutate(datetime = with_tz(datetime, "America/Chicago")) |>
+  mutate(datetime = swims_time(datetime)) |>
   mutate(date = as_date(datetime), .after = datetime) |>
   mutate(across(c(fsn, station_id), as.integer)) |>
   arrange(datetime)
@@ -508,10 +510,27 @@ if (FALSE) {
 baseline_merged <- bind_rows(baseline_obs, flow_obs, macro_obs) |>
   merge_by("fsn")
 
+# SWIMS saves a blank start time as exactly 12:00:00 AM. If the visit ended 0-4 h
+# after noon it really started at 12 PM, which the start_hour check fixes
+no_start_time <- baseline_merged |>
+  mutate(
+    end_hour = as.numeric(
+      difftime(end_datetime, floor_date(datetime, "day"), units = "hours")
+    )
+  ) |>
+  filter(
+    decimal_hour(datetime) == 0,
+    !coalesce(between(end_hour, 12, 16), FALSE)
+  ) |>
+  select(fsn)
+
 # finalize baseline data
 baseline_data <- baseline_merged |>
+  select(-end_datetime) |>
   arrange(datetime) |>
   mutate(
+    # checked for AM/PM mistakes in "Data validation"
+    start_hour = decimal_hour(datetime),
     year = year(date),
     month = month(date),
     day = day(date),
@@ -606,16 +625,21 @@ if (FALSE) {
 #              assumed mS/cm (x1000); values above hard_max (~seawater) that
 #              were stated as mS/cm are assumed to really be µS/cm (/1000).
 #              0 is removed
-#     cap_tube transparency capped at the tube length (replaces max per row)
+#     cap_tube transparency capped at the tube length (replaces max per row).
+#              Text like ">120", "120+" or "clear" is read as the tube length,
+#              and a number with stray characters ("120`") as that number
+#     am_to_pm start times before min are assumed PM (SWIMS fills in AM)
 validation_rules <- tribble(
   ~measure                     , ~min  , ~max    , ~zero_ok , ~hard_min , ~hard_max , ~fix       ,
+  "start_hour"                 ,   5   ,    22   , TRUE     ,         0 ,        24 , "am_to_pm" ,
   "air_temp"                   , -40   ,    40   , TRUE     ,       -50 ,        40 , "f_to_c"   ,
   "water_temp"                 ,  -1   ,    30   , TRUE     ,        -2 ,        40 , "f_to_c"   ,
   "d_o"                        ,   0   ,    25   , FALSE    ,         0 , Inf       , NA         ,
   "d_o_saturation"             ,   0   ,   250   , FALSE    ,         0 , Inf       , NA         ,
   "ph"                         ,   5.5 ,     9.5 , TRUE     ,         1 ,        14 , NA         ,
   "specific_cond"              ,   5   , 20000   , FALSE    ,         0 ,     50000 , "ms_to_us" ,
-  "transparency"               ,   0   ,   120   , TRUE     ,         0 , Inf       , "cap_tube" ,
+  "transparency_rep1"          ,   0   ,   120   , TRUE     ,         0 , Inf       , "cap_tube" ,
+  "transparency_rep2"          ,   0   ,   120   , TRUE     ,         0 , Inf       , "cap_tube" ,
   "stream_width"               ,   0   ,   150   , TRUE     ,         0 , Inf       , NA         ,
   "average_stream_depth"       ,   0   ,     6   , TRUE     ,         0 , Inf       , NA         ,
   "length_assessed"            ,   0   , Inf     , TRUE     ,         0 , Inf       , NA         ,
@@ -695,8 +719,24 @@ if (FALSE) {
 calc_rules <- validation_rules |> filter(str_starts(measure, "calc_"))
 measured_rules <- validation_rules |> filter(!str_starts(measure, "calc_"))
 
+# what was actually typed into SWIMS for non-numeric entries
+entered_text <- bind_rows(baseline_nan, flow_nan) |>
+  distinct(fsn, measure = parameter, .keep_all = TRUE) |>
+  select(fsn, measure, entered)
+
 # pass 1: validate the measured values (converts °F, removes impossible values)
-validation_measured <- validate_measures(baseline_data, measured_rules)
+validation_measured <- baseline_data |>
+  validate_measures(measured_rules, entered_text) |>
+  rows_update(
+    no_start_time |>
+      mutate(
+        measure = "start_hour",
+        new_value = NA,
+        status = "not_recorded",
+        msg = "start time not recorded"
+      ),
+    by = c("fsn", "measure")
+  )
 
 baseline_validated <- baseline_data |>
   select(-all_of(measured_rules$measure)) |>
@@ -707,9 +747,23 @@ baseline_validated <- baseline_data |>
     by = "fsn"
   ) |>
   select(all_of(names(baseline_data))) |>
-  # pass 2: DO consistency, calculated from the *cleaned* temps and DO so that
-  # temps entered in °F still get checked
   mutate(
+    # start time with AM/PM fixed, blank when not recorded
+    datetime = force_tz(
+      as_datetime(date) + round(coalesce(start_hour, 0) * 3600),
+      "America/Chicago"
+    ),
+    time = fmt_hour(start_hour),
+    .after = date
+  ) |>
+  # pass 2: transparency is the mean of the trials that are left (SWIMS's
+  # average if neither is a number). DO consistency is calculated from the
+  # *cleaned* temps and DO so that temps entered in °F still get checked
+  mutate(
+    transparency = coalesce(
+      rowMeans(pick(transparency_rep1, transparency_rep2), na.rm = TRUE),
+      replace(transparency, is.nan(transparency), NA)
+    ),
     calc_do_sat_conc = calc_do_full_sat(
       water_temp,
       coalesce(elevation_ft, 700) # sub in for missing elevations probably just outside the DEM
@@ -718,10 +772,30 @@ baseline_validated <- baseline_data |>
     calc_do_sat_diff = round(d_o_saturation - calc_do_sat, 2)
   )
 
-validation_calc <- validate_measures(baseline_validated, calc_rules)
+validation_calc <- validate_measures(
+  baseline_validated,
+  calc_rules,
+  entered_text
+)
+
+# a single transparency trial: noted, and reported to volunteers unless it's the
+# tube length (bottom visible, so a second trial would just repeat it)
+validation_one_trial <- validation_measured |>
+  filter(str_starts(measure, "transparency_rep"), !is.na(new_value)) |>
+  filter(n() == 1, .by = fsn) |>
+  mutate(
+    measure = "transparency",
+    value = new_value,
+    status = "incomplete",
+    msg = "only one transparency trial entered"
+  )
 
 # one row per fsn x measure, with status and message for anything not OK
-baseline_validation <- bind_rows(validation_measured, validation_calc)
+baseline_validation <- bind_rows(
+  validation_measured,
+  validation_one_trial,
+  validation_calc
+)
 
 # calc_do_* values are only flagged, never changed, so just add the messages
 baseline_clean <- baseline_validated |>
@@ -800,6 +874,7 @@ message(
 
 baseline_final <- baseline_clean |>
   select(-specific_cond_units) |> # all µS/cm now
+  select(-start_hour) |> # exported as time
   # calculated DO saturation next to the entered value, so it shows in the app.
   # calc_do_sat_conc (100% saturation mg/L at that temp) is just a step on the way
   select(-calc_do_sat_conc) |>
@@ -810,6 +885,18 @@ baseline_final <- baseline_clean |>
 
 baseline_final |>
   write_csv(data_dir("baseline_data.csv"), na = "")
+
+# one row per fieldwork x column with a validation note, so the app can mark
+# those cells. Same messages as data_validation
+baseline_validation |>
+  filter(!is.na(status), fsn %in% baseline_final$fsn) |>
+  transmute(
+    fsn,
+    col = if_else(measure == "start_hour", "time", measure),
+    status,
+    msg
+  ) |>
+  write_csv(data_dir("baseline_flags.csv"), na = "")
 
 macro_species_counts |>
   write_csv(data_dir("macro_species_counts.csv"), na = "")
@@ -822,12 +909,15 @@ macro_species_counts |>
 
 measure_labels <- tribble(
   ~measure                     , ~label                       , ~units  ,
+  "start_hour"                 , "Start time"                 , ""      ,
   "air_temp"                   , "Air temperature"            , "°C"    ,
   "water_temp"                 , "Water temperature"          , "°C"    ,
   "d_o"                        , "Dissolved oxygen"           , "mg/L"  ,
   "d_o_saturation"             , "DO saturation"              , "%"     ,
   "ph"                         , "pH"                         , ""      ,
   "specific_cond"              , "Specific conductance"       , "µS/cm" ,
+  "transparency_rep1"          , "Transparency trial 1"       , "cm"    ,
+  "transparency_rep2"          , "Transparency trial 2"       , "cm"    ,
   "transparency"               , "Transparency"               , "cm"    ,
   "stream_width"               , "Stream width"               , "ft"    ,
   "average_stream_depth"       , "Average stream depth"       , "ft"    ,
@@ -860,11 +950,6 @@ flow_input_measures <- c(
   "average_surface_velocity"
 )
 swims_calc_text <- c("NaN", "Infinity", "-Infinity")
-
-# what was actually typed into SWIMS for non-numeric entries
-entered_text <- bind_rows(baseline_nan, flow_nan) |>
-  distinct(fsn, measure = parameter, .keep_all = TRUE) |>
-  select(fsn, measure, entered)
 
 issues_all <- baseline_validation |>
   filter(!is.na(status)) |>
@@ -1005,13 +1090,15 @@ issues_simple <- issues_all |>
   filter(
     !str_starts(measure, "calc_"),
     !swims_calc_failed,
-    !(measure == "streamflow" & fsn %in% flow_flagged_fsn$fsn)
+    !(measure == "streamflow" & fsn %in% flow_flagged_fsn$fsn),
+    !(status == "incomplete" & value == tube_length)
   ) |>
   left_join(measure_labels, by = "measure") |>
   left_join(baseline_clean |> select(fsn, specific_cond_units), by = "fsn") |>
   mutate(
     # conductivity is shown as entered (value is µS/cm after stated mS/cm)
     val = case_when(
+      measure == "start_hour" ~ fmt_hour(value),
       measure != "specific_cond" ~ str_squish(paste(fmt_num(value), units)),
       specific_cond_units %in% "mS/cm" ~ paste(fmt_num(value / 1000), "mS/cm"),
       specific_cond_units %in% "uS/cm" ~ paste(fmt_num(value), "µS/cm"),
@@ -1019,6 +1106,26 @@ issues_simple <- issues_all |>
     ),
     new_val = str_squish(paste(fmt_num(new_value), units)),
     problem = case_when(
+      status == "not_recorded" ~
+        "Start time wasn't recorded (SWIMS shows 12:00 AM). If you know it, please enter it.",
+      status == "converted" & fix %in% "am_to_pm" ~
+        str_glue(
+          "Start time is {val}. SWIMS fills in AM when you pick the hour; if this visit was in the afternoon, please change it to PM."
+        ),
+      status == "flagged" & fix %in% "am_to_pm" ~
+        str_glue(
+          "Start time is {val}, which is unusual. Please check AM/PM."
+        ),
+      status == "incomplete" ~
+        "Only one transparency trial was entered. WAV's method calls for two; if you did a second, please enter it.",
+      status == "converted" & str_detect(entered, BOTTOM_VISIBLE) ~
+        str_glue(
+          "Entered \"{entered}\". When you can see the bottom, enter the tube length ({fmt_num(new_value)}) as a number."
+        ),
+      status == "converted" & fix %in% "cap_tube" ~
+        str_glue(
+          "Entered \"{entered}\", which isn't a number. Please enter {fmt_num(new_value)} (a number only)."
+        ),
       status == "not_a_number" & entered %in% swims_calc_text ~
         str_glue(
           "SWIMS couldn't calculate the {str_to_lower(label)} from the readings entered. Please check that all readings are filled in."
@@ -1087,7 +1194,11 @@ validation_issues <- bind_rows(issues_simple, issues_do, issues_flow_calc) |>
   mutate(
     problem = as.character(problem),
     entered = as.character(entered),
-    dashboard_value = fmt_num(new_value),
+    dashboard_value = if_else(
+      measure == "start_hour",
+      fmt_hour(new_value),
+      fmt_num(new_value)
+    ),
     issue_id = paste(fsn, measure, entered, sep = "|"),
     fieldwork_url = as.character(swims_fw_url(fsn)),
     station_url = if_else(
@@ -1234,7 +1345,7 @@ nutrient_raw <- nutrient_xl |>
   ) |>
   rename(tp = result_value_no) |>
   mutate(
-    datetime = with_tz(datetime, "America/Chicago"),
+    datetime = swims_time(datetime),
     date = as_date(datetime),
     year = year(date),
     month = month(date),
