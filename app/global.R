@@ -55,7 +55,11 @@ if (FALSE) {
   renv::update()
   renv::snapshot()
   renv::clean()
-  renv::install("terra@1.9-27")
+
+  # pinned versions as of 2026-12-22
+  renv::install("shiny@1.4.0") # 1.16.0 fails to install on server, watcher is a hard dependency, which needs libfswatch
+  renv::install("textshaping@1.0.5") # 1.1.0 fails to install on server
+  renv::install("ragg@1.5.2") # 1.6.0 fails to install on server
 
   # enable development mode
   shiny::devmode(TRUE)

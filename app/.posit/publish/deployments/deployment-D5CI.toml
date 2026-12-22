@@ -10,9 +10,9 @@ id = "5d2be5ab-04ef-402c-a608-151a7dcf8a39"
 dashboard_url = "https://connect.doit.wisc.edu/connect/#/apps/5d2be5ab-04ef-402c-a608-151a7dcf8a39"
 direct_url = "https://connect.doit.wisc.edu/content/5d2be5ab-04ef-402c-a608-151a7dcf8a39/"
 logs_url = "https://connect.doit.wisc.edu/connect/#/apps/5d2be5ab-04ef-402c-a608-151a7dcf8a39/logs"
-deployed_at = "2026-12-22T14:25:09.333Z"
-bundle_id = "5490"
-bundle_url = "https://connect.doit.wisc.edu/__api__/v1/content/5d2be5ab-04ef-402c-a608-151a7dcf8a39/bundles/5490/download"
+deployed_at = "2026-12-22T18:06:44.797Z"
+bundle_id = "5494"
+bundle_url = "https://connect.doit.wisc.edu/__api__/v1/content/5d2be5ab-04ef-402c-a608-151a7dcf8a39/bundles/5494/download"
 files = [
     ".RData",
     ".Renviron",
@@ -101,12 +101,12 @@ url = "https://cloud.r-project.org"
 
 [renv.packages.DBI]
 package = "DBI"
-version = "1.3.0"
+version = "1.4.0"
 source = "Repository"
 title = "R Database Interface"
-date = "2026-02-11"
+date = "2026-11-30"
 "authors@r" = "c( person(\"R Special Interest Group on Databases (R-SIG-DB)\", role = \"aut\"), person(\"Hadley\", \"Wickham\", role = \"aut\"), person(\"Kirill\", \"Müller\", , \"kirill@cynkra.com\", role = c(\"aut\", \"cre\"), comment = c(ORCID = \"0000-0002-1416-3412\")), person(\"R Consortium\", role = \"fnd\") )"
-description = "A database interface definition for communication between R and relational database management systems.  All classes in this package are virtual and need to be extended by the various R/DBMS implementations."
+description = "A database interface definition for communication between R and relational database management systems.  The base classes for drivers, connections and results in this package are virtual and need to be extended by the various R/DBMS implementations."
 license = "LGPL (>= 2.1)"
 url = "https://dbi.r-dbi.org, https://github.com/r-dbi/DBI"
 bug_reports = "https://github.com/r-dbi/DBI/issues"
@@ -119,7 +119,7 @@ suggests = [
     "blob",
     "callr",
     "covr",
-    "DBItest (>= 1.8.2)",
+    "DBItest (>= 1.9.0)",
     "dbplyr",
     "downlit",
     "dplyr",
@@ -138,14 +138,16 @@ suggests = [
     "vctrs",
     "xml2",
 ]
-vignette_builder = "knitr"
+vignette_builder = "knitr, rmarkdown"
 "config/autostyle/scope" = "line_breaks"
 "config/autostyle/strict" = "false"
+"config/comment/gha/extra-packages" = "arrow ships no aarch64 Windows binary and its configure script downloads the x86_64 libarrow, which the aarch64 linker cannot use, so the source build fails on the windows-11-arm entry of the matrix and took the whole entry down with it. The parameter demotes that build failure to a missing optional dependency, which is what the package is: every test guards with skip_if_not_installed(), and the arrow vignette sets knitr's error = TRUE outside pkgdown. Every other runner installs the binary as before -- the parameter only takes effect when a build actually fails. Drop it once arrow builds on aarch64 Windows."
+"config/gha/extra-packages" = "arrow=?ignore-build-errors"
 "config/needs/check" = "r-dbi/DBItest"
 "config/needs/website" = "r-dbi/DBItest, r-dbi/dbitemplate, adbi, AzureKusto, bigrquery, DatabaseConnector, dittodb, duckdb, implyr, lazysf, odbc, pool, RAthena, IMSMWU/RClickhouse, RH2, RJDBC, RMariaDB, RMySQL, RPostgres, RPostgreSQL, RPresto, RSQLite, sergeant, sparklyr, withr"
+"config/roxygen2/version" = "8.1.1.9000"
 "config/testthat/edition" = "3"
 encoding = "UTF-8"
-roxygen_note = "7.3.3.9000"
 needs_compilation = "no"
 author = "R Special Interest Group on Databases (R-SIG-DB) [aut], Hadley Wickham [aut], Kirill Müller [aut, cre] (ORCID: <https://orcid.org/0000-0002-1416-3412>), R Consortium [fnd]"
 maintainer = "Kirill Müller <kirill@cynkra.com>"
@@ -291,7 +293,7 @@ repository = "CRAN"
 
 [renv.packages.S7]
 package = "S7"
-version = "0.2.2"
+version = "1.0.1"
 source = "Repository"
 title = "An Object Oriented System Meant to Become a Successor to S3 and S4"
 "authors@r" = "c( person(\"Object-Oriented Programming Working Group\", role = \"cph\"), person(\"Davis\", \"Vaughan\", role = \"aut\"), person(\"Jim\", \"Hester\", role = \"aut\", comment = c(ORCID = \"0000-0002-2739-7082\")), person(\"Tomasz\", \"Kalinowski\", role = \"aut\"), person(\"Will\", \"Landau\", role = \"aut\"), person(\"Michael\", \"Lawrence\", role = \"aut\"), person(\"Martin\", \"Maechler\", role = \"aut\", comment = c(ORCID = \"0000-0002-8685-9910\")), person(\"Luke\", \"Tierney\", role = \"aut\"), person(\"Hadley\", \"Wickham\", , \"hadley@posit.co\", role = c(\"aut\", \"cre\"), comment = c(ORCID = \"0000-0003-4757-117X\")) )"
@@ -300,9 +302,10 @@ license = "MIT + file LICENSE"
 url = "https://rconsortium.github.io/S7/, https://github.com/RConsortium/S7"
 bug_reports = "https://github.com/RConsortium/S7/issues"
 depends = [
-    "R (>= 3.5.0)",
+    "R (>= 4.2.0)",
 ]
 imports = [
+    "methods",
     "utils",
 ]
 suggests = [
@@ -310,10 +313,11 @@ suggests = [
     "callr",
     "covr",
     "knitr",
-    "methods",
+    "lifecycle",
     "rmarkdown",
-    "testthat (>= 3.2.0)",
+    "testthat (>= 3.3.0)",
     "tibble",
+    "withr",
 ]
 vignette_builder = "knitr"
 "config/build/compilation-database" = "true"
@@ -322,7 +326,7 @@ vignette_builder = "knitr"
 "config/testthat/parallel" = "TRUE"
 "config/testthat/start-first" = "external-generic"
 encoding = "UTF-8"
-roxygen_note = "7.3.3"
+"config/roxygen2/version" = "8.1.1"
 needs_compilation = "yes"
 author = "Object-Oriented Programming Working Group [cph], Davis Vaughan [aut], Jim Hester [aut] (ORCID: <https://orcid.org/0000-0002-2739-7082>), Tomasz Kalinowski [aut], Will Landau [aut], Michael Lawrence [aut], Martin Maechler [aut] (ORCID: <https://orcid.org/0000-0002-8685-9910>), Luke Tierney [aut], Hadley Wickham [aut, cre] (ORCID: <https://orcid.org/0000-0003-4757-117X>)"
 maintainer = "Hadley Wickham <hadley@posit.co>"
@@ -748,6 +752,37 @@ author = "Gábor Csárdi [aut, cre, cph] (ORCID: <https://orcid.org/0000-0001-70
 maintainer = "Gábor Csárdi <csardi.gabor@gmail.com>"
 repository = "CRAN"
 
+[renv.packages.carrier]
+package = "carrier"
+version = "0.4.0"
+source = "Repository"
+title = "Isolate Functions for Remote Execution"
+"authors@r" = "c( person(\"Lionel\", \"Henry\", , \"lionel@posit.co\", role = c(\"aut\", \"cre\")), person(\"Posit Software, PBC\", role = c(\"cph\", \"fnd\"), comment = c(ROR = \"03wc8by49\")) )"
+description = "Sending functions to remote processes can be wasteful of resources because they carry their environments with them. With the carrier package, it is easy to create functions that are isolated from their environment. These isolated functions, also called crates, print at the console with their total size and can be easily tested locally before being sent to a remote."
+license = "MIT + file LICENSE"
+url = "https://github.com/r-lib/carrier"
+bug_reports = "https://github.com/r-lib/carrier/issues"
+depends = [
+    "R (>= 4.1)",
+]
+imports = [
+    "lobstr",
+    "rlang (>= 1.0.1)",
+]
+suggests = [
+    "testthat (>= 3.0.0)",
+]
+byte_compile = "true"
+"config/roxygen2/markdown" = "TRUE"
+"config/roxygen2/version" = "8.1.0"
+"config/testthat/edition" = "3"
+"config/usethis/last-upkeep" = "2025-06-16"
+encoding = "UTF-8"
+needs_compilation = "no"
+author = "Lionel Henry [aut, cre], Posit Software, PBC [cph, fnd] (ROR: <https://ror.org/03wc8by49>)"
+maintainer = "Lionel Henry <lionel@posit.co>"
+repository = "CRAN"
+
 [renv.packages.cellranger]
 package = "cellranger"
 version = "1.1.0"
@@ -946,21 +981,21 @@ repository = "CRAN"
 
 [renv.packages.conflicted]
 package = "conflicted"
-version = "1.2.0"
+version = "1.3.0"
 source = "Repository"
 title = "An Alternative Conflict Resolution Strategy"
-"authors@r" = "c( person(\"Hadley\", \"Wickham\", , \"hadley@rstudio.com\", role = c(\"aut\", \"cre\")), person(\"RStudio\", role = c(\"cph\", \"fnd\")) )"
+"authors@r" = "c( person(\"Hadley\", \"Wickham\", , \"hadley@posit.co\", role = c(\"aut\", \"cre\")), person(\"Posit Software, PBC\", role = c(\"cph\", \"fnd\")) )"
 description = "R's default conflict management system gives the most recently loaded package precedence. This can make it hard to detect conflicts, particularly when they arise because a package update creates ambiguity that did not previously exist. 'conflicted' takes a different approach, making every conflict an error and forcing you to choose which function to use."
 license = "MIT + file LICENSE"
 url = "https://conflicted.r-lib.org/, https://github.com/r-lib/conflicted"
 bug_reports = "https://github.com/r-lib/conflicted/issues"
 depends = [
-    "R (>= 3.2)",
+    "R (>= 4.1)",
 ]
 imports = [
     "cli (>= 3.4.0)",
     "memoise",
-    "rlang (>= 1.0.0)",
+    "rlang (>= 1.1.0)",
 ]
 suggests = [
     "callr",
@@ -970,15 +1005,15 @@ suggests = [
     "methods",
     "pkgload",
     "testthat (>= 3.0.0)",
-    "withr",
 ]
-"config/needs/website" = "tidyverse/tidytemplate"
+"config/needs/website" = "tidyverse/tidytemplate, rmarkdown"
+"config/roxygen2/version" = "8.1.1"
 "config/testthat/edition" = "3"
+"config/testthat/parallel" = "true"
 encoding = "UTF-8"
-roxygen_note = "7.2.3"
 needs_compilation = "no"
-author = "Hadley Wickham [aut, cre], RStudio [cph, fnd]"
-maintainer = "Hadley Wickham <hadley@rstudio.com>"
+author = "Hadley Wickham [aut, cre], Posit Software, PBC [cph, fnd]"
+maintainer = "Hadley Wickham <hadley@posit.co>"
 repository = "CRAN"
 
 [renv.packages.cpp11]
@@ -1092,7 +1127,7 @@ repository = "CRAN"
 
 [renv.packages.curl]
 package = "curl"
-version = "8.0.0"
+version = "8.3.0"
 source = "Repository"
 type = "Package"
 title = "A Modern and Flexible Web Client for R"
@@ -1160,7 +1195,7 @@ repository = "CRAN"
 
 [renv.packages.dbplyr]
 package = "dbplyr"
-version = "2.6.0"
+version = "2.6.1"
 source = "Repository"
 type = "Package"
 title = "A 'dplyr' Back End for Databases"
@@ -1176,7 +1211,7 @@ imports = [
     "blob (>= 1.2.0)",
     "cli (>= 3.6.1)",
     "DBI (>= 1.1.3)",
-    "dplyr (>= 1.1.2)",
+    "dplyr (>= 1.2.0)",
     "glue (>= 1.6.2)",
     "lifecycle (>= 1.0.3)",
     "magrittr",
@@ -1208,16 +1243,16 @@ suggests = [
     "RPostgres (>= 1.4.5)",
     "RPostgreSQL",
     "RSQLite (>= 2.3.8)",
-    "testthat (>= 3.1.10)",
+    "testthat (>= 3.3.0)",
 ]
 vignette_builder = "knitr"
 "config/needs/website" = "tidyverse/tidytemplate"
+"config/roxygen2/version" = "8.1.1"
 "config/testthat/edition" = "3"
 "config/testthat/parallel" = "TRUE"
 encoding = "UTF-8"
 language = "en-gb"
 collate = "'verb-copy-inline.R' 'verb-copy-to.R' 'db-sql.R' 'db.R' 'utils-check.R' 'import-standalone-types-check.R' 'import-standalone-obj-type.R' 'utils.R' 'sql.R' 'escape.R' 'translate-sql-cut.R' 'translate-sql-string.R' 'translate-sql-aggregate.R' 'translate-sql-scalar.R' 'translate-sql-helpers.R' 'translate-sql-window.R' 'translate-sql-conditional.R' 'backend-.R' 'backend-access.R' 'backend-adbc.R' 'backend-db2.R' 'backend-hana.R' 'backend-hive.R' 'backend-impala.R' 'backend-jdbc.R' 'backend-mssql.R' 'backend-mysql.R' 'backend-odbc.R' 'backend-oracle.R' 'backend-postgres.R' 'backend-postgres-old.R' 'backend-redshift.R' 'backend-snowflake.R' 'backend-spark-sql.R' 'backend-sqlite.R' 'backend-teradata.R' 'backward-compatibility.R' 'bind-queries.R' 'data-cache.R' 'data-lahman.R' 'data-nycflights13.R' 'db-io.R' 'dbplyr.R' 'ident.R' 'import-standalone-s3-register.R' 'join-by-compat.R' 'join-cols-compat.R' 'lazy-ops.R' 'memdb.R' 'optimise-utils.R' 'progress.R' 'query-base.R' 'query-join.R' 'query-rf-join.R' 'query-select.R' 'query-semi-join.R' 'query-set-op.R' 'query-union.R' 'query.R' 'remote.R' 'rows.R' 'schema.R' 'sql-build.R' 'sql-clause.R' 'sql-dialect.R' 'sql-glue.R' 'sql-quote.R' 'sql-superseded.R' 'src-sql.R' 'src_dbi.R' 'table-name.R' 'tbl-lazy.R' 'tbl-sql.R' 'tidyeval-across.R' 'tidyeval.R' 'translate-sql.R' 'utils-format.R' 'verb-arrange.R' 'verb-collapse.R' 'verb-collect.R' 'verb-compute.R' 'verb-count.R' 'verb-distinct.R' 'verb-do-query.R' 'verb-do.R' 'verb-expand.R' 'verb-explain.R' 'verb-fill.R' 'verb-filter.R' 'verb-group_by.R' 'verb-head.R' 'verb-joins.R' 'verb-mutate.R' 'verb-pivot-longer.R' 'verb-pivot-wider.R' 'verb-pull.R' 'verb-select.R' 'verb-set-ops.R' 'verb-slice.R' 'verb-summarise.R' 'verb-uncount.R' 'verb-window.R' 'with-dialect.R' 'zzz.R'"
-"config/roxygen2/version" = "8.0.0"
 needs_compilation = "no"
 author = "Hadley Wickham [aut, cre], Maximilian Girlich [aut], Edgar Ruiz [aut], Posit Software, PBC [cph, fnd]"
 maintainer = "Hadley Wickham <hadley@posit.co>"
@@ -1589,16 +1624,16 @@ repository = "CRAN"
 
 [renv.packages.gargle]
 package = "gargle"
-version = "1.6.1"
+version = "1.7.0"
 source = "Repository"
 title = "Utilities for Working with Google APIs"
-"authors@r" = "c( person(\"Jennifer\", \"Bryan\", , \"jenny@posit.co\", role = c(\"aut\", \"cre\"), comment = c(ORCID = \"0000-0002-6983-2759\")), person(\"Craig\", \"Citro\", , \"craigcitro@google.com\", role = \"aut\"), person(\"Hadley\", \"Wickham\", , \"hadley@posit.co\", role = \"aut\", comment = c(ORCID = \"0000-0003-4757-117X\")), person(\"Google Inc\", role = \"cph\"), person(\"Posit Software, PBC\", role = c(\"cph\", \"fnd\")) )"
+"authors@r" = "c( person(\"Jennifer\", \"Bryan\", , \"jenny@posit.co\", role = c(\"aut\", \"cre\"), comment = c(ORCID = \"0000-0002-6983-2759\")), person(\"Craig\", \"Citro\", , \"craigcitro@google.com\", role = \"aut\"), person(\"Hadley\", \"Wickham\", , \"hadley@posit.co\", role = \"aut\", comment = c(ORCID = \"0000-0003-4757-117X\")), person(\"Google Inc\", role = \"cph\"), person(\"Posit Software, PBC\", role = c(\"cph\", \"fnd\"), comment = c(ROR = \"03wc8by49\")) )"
 description = "Provides utilities for working with Google APIs <https://developers.google.com/apis-explorer>.  This includes functions and classes for handling common credential types and for preparing, executing, and processing HTTP requests."
 license = "MIT + file LICENSE"
 url = "https://gargle.r-lib.org, https://github.com/r-lib/gargle"
 bug_reports = "https://github.com/r-lib/gargle/issues"
 depends = [
-    "R (>= 4.1)",
+    "R (>= 4.2)",
 ]
 imports = [
     "cli (>= 3.0.1)",
@@ -1606,8 +1641,9 @@ imports = [
     "glue (>= 1.3.0)",
     "httr (>= 1.4.5)",
     "jsonlite",
-    "lifecycle (>= 0.2.0)",
+    "lifecycle",
     "openssl",
+    "R6",
     "rappdirs",
     "rlang (>= 1.1.0)",
     "stats",
@@ -1621,18 +1657,18 @@ suggests = [
     "httpuv",
     "knitr",
     "rmarkdown",
-    "sodium",
     "spelling",
     "testthat (>= 3.1.7)",
 ]
 vignette_builder = "knitr"
 "config/needs/website" = "tidyverse/tidytemplate"
+"config/roxygen2/version" = "8.1.0"
 "config/testthat/edition" = "3"
+"config/usethis/last-upkeep" = "2026-10-20"
 encoding = "UTF-8"
 language = "en-US"
-roxygen_note = "7.3.3"
 needs_compilation = "no"
-author = "Jennifer Bryan [aut, cre] (ORCID: <https://orcid.org/0000-0002-6983-2759>), Craig Citro [aut], Hadley Wickham [aut] (ORCID: <https://orcid.org/0000-0003-4757-117X>), Google Inc [cph], Posit Software, PBC [cph, fnd]"
+author = "Jennifer Bryan [aut, cre] (ORCID: <https://orcid.org/0000-0002-6983-2759>), Craig Citro [aut], Hadley Wickham [aut] (ORCID: <https://orcid.org/0000-0003-4757-117X>), Google Inc [cph], Posit Software, PBC [cph, fnd] (ROR: <https://ror.org/03wc8by49>)"
 maintainer = "Jennifer Bryan <jenny@posit.co>"
 repository = "CRAN"
 
@@ -1670,7 +1706,7 @@ repository = "CRAN"
 
 [renv.packages.ggplot2]
 package = "ggplot2"
-version = "4.0.3"
+version = "4.0.5"
 source = "Repository"
 title = "Create Elegant Data Visualisations Using the Grammar of Graphics"
 "authors@r" = "c( person(\"Hadley\", \"Wickham\", , \"hadley@posit.co\", role = \"aut\", comment = c(ORCID = \"0000-0003-4757-117X\")), person(\"Winston\", \"Chang\", role = \"aut\", comment = c(ORCID = \"0000-0002-1576-2126\")), person(\"Lionel\", \"Henry\", role = \"aut\"), person(\"Thomas Lin\", \"Pedersen\", , \"thomas.pedersen@posit.co\", role = c(\"aut\", \"cre\"), comment = c(ORCID = \"0000-0002-5147-4711\")), person(\"Kohske\", \"Takahashi\", role = \"aut\"), person(\"Claus\", \"Wilke\", role = \"aut\", comment = c(ORCID = \"0000-0002-7470-9261\")), person(\"Kara\", \"Woo\", role = \"aut\", comment = c(ORCID = \"0000-0002-5125-4188\")), person(\"Hiroaki\", \"Yutani\", role = \"aut\", comment = c(ORCID = \"0000-0002-3385-7233\")), person(\"Dewey\", \"Dunnington\", role = \"aut\", comment = c(ORCID = \"0000-0002-9415-4582\")), person(\"Teun\", \"van den Brand\", role = \"aut\", comment = c(ORCID = \"0000-0002-9335-7468\")), person(\"Posit, PBC\", role = c(\"cph\", \"fnd\"), comment = c(ROR = \"03wc8by49\")) )"
@@ -1837,20 +1873,20 @@ repository = "CRAN"
 
 [renv.packages.googledrive]
 package = "googledrive"
-version = "2.1.2"
+version = "2.2.0"
 source = "Repository"
 title = "An Interface to Google Drive"
-"authors@r" = "c( person(\"Lucy\", \"D'Agostino McGowan\", , role = \"aut\"), person(\"Jennifer\", \"Bryan\", , \"jenny@posit.co\", role = c(\"aut\", \"cre\"), comment = c(ORCID = \"0000-0002-6983-2759\")), person(\"Posit Software, PBC\", role = c(\"cph\", \"fnd\")) )"
+"authors@r" = "c( person(\"Lucy\", \"D'Agostino McGowan\", role = \"aut\"), person(\"Jennifer\", \"Bryan\", , \"jenny@posit.co\", role = c(\"aut\", \"cre\"), comment = c(ORCID = \"0000-0002-6983-2759\")), person(\"Posit Software, PBC\", role = c(\"cph\", \"fnd\")) )"
 description = "Manage Google Drive files from R."
 license = "MIT + file LICENSE"
 url = "https://googledrive.tidyverse.org, https://github.com/tidyverse/googledrive"
 bug_reports = "https://github.com/tidyverse/googledrive/issues"
 depends = [
-    "R (>= 4.1)",
+    "R (>= 4.2)",
 ]
 imports = [
     "cli (>= 3.0.0)",
-    "gargle (>= 1.6.0)",
+    "gargle (>= 1.7.0)",
     "glue (>= 1.4.2)",
     "httr",
     "jsonlite",
@@ -1858,7 +1894,7 @@ imports = [
     "magrittr",
     "pillar (>= 1.9.0)",
     "purrr (>= 1.0.1)",
-    "rlang (>= 1.0.2)",
+    "rlang (>= 1.2.0)",
     "tibble (>= 2.0.0)",
     "utils",
     "uuid",
@@ -1868,17 +1904,14 @@ imports = [
 suggests = [
     "curl",
     "dplyr (>= 1.0.0)",
-    "knitr",
-    "rmarkdown",
     "spelling",
     "testthat (>= 3.1.5)",
 ]
-vignette_builder = "knitr"
-"config/needs/website" = "tidyverse, tidyverse/tidytemplate"
+"config/needs/website" = "quarto, tidyverse, tidyverse/tidytemplate"
+"config/roxygen2/version" = "8.1.0"
 "config/testthat/edition" = "3"
 encoding = "UTF-8"
 language = "en-US"
-roxygen_note = "7.3.3"
 needs_compilation = "no"
 author = "Lucy D'Agostino McGowan [aut], Jennifer Bryan [aut, cre] (ORCID: <https://orcid.org/0000-0002-6983-2759>), Posit Software, PBC [cph, fnd]"
 maintainer = "Jennifer Bryan <jenny@posit.co>"
@@ -1886,7 +1919,7 @@ repository = "CRAN"
 
 [renv.packages.googlesheets4]
 package = "googlesheets4"
-version = "1.1.2"
+version = "1.1.3"
 source = "Repository"
 title = "Access Google Sheets using the Sheets API V4"
 "authors@r" = "c( person(\"Jennifer\", \"Bryan\", , \"jenny@posit.co\", role = c(\"cre\", \"aut\"), comment = c(ORCID = \"0000-0002-6983-2759\")), person(\"Posit Software, PBC\", role = c(\"cph\", \"fnd\")) )"
@@ -1895,18 +1928,17 @@ license = "MIT + file LICENSE"
 url = "https://googlesheets4.tidyverse.org, https://github.com/tidyverse/googlesheets4"
 bug_reports = "https://github.com/tidyverse/googlesheets4/issues"
 depends = [
-    "R (>= 3.6)",
+    "R (>= 4.2)",
 ]
 imports = [
     "cellranger",
     "cli (>= 3.0.0)",
     "curl",
-    "gargle (>= 1.6.0)",
+    "gargle (>= 1.7.0)",
     "glue (>= 1.3.0)",
     "googledrive (>= 2.1.0)",
     "httr",
     "ids",
-    "lifecycle",
     "magrittr",
     "methods",
     "purrr",
@@ -1925,10 +1957,10 @@ suggests = [
 ]
 byte_compile = "true"
 "config/needs/website" = "tidyverse, tidyverse/tidytemplate"
+"config/roxygen2/version" = "8.1.0"
 "config/testthat/edition" = "3"
 encoding = "UTF-8"
 language = "en-US"
-roxygen_note = "7.3.2.9000"
 needs_compilation = "no"
 author = "Jennifer Bryan [cre, aut] (ORCID: <https://orcid.org/0000-0002-6983-2759>), Posit Software, PBC [cph, fnd]"
 maintainer = "Jennifer Bryan <jenny@posit.co>"
@@ -2006,7 +2038,7 @@ repository = "CRAN"
 
 [renv.packages.haven]
 package = "haven"
-version = "2.5.5"
+version = "2.6.1"
 source = "Repository"
 title = "Import and Export 'SPSS', 'Stata' and 'SAS' Files"
 "authors@r" = "c( person(\"Hadley\", \"Wickham\", , \"hadley@posit.co\", role = c(\"aut\", \"cre\")), person(\"Evan\", \"Miller\", role = c(\"aut\", \"cph\"), comment = \"Author of included ReadStat code\"), person(\"Danny\", \"Smith\", role = \"aut\"), person(\"Posit Software, PBC\", role = c(\"cph\", \"fnd\")) )"
@@ -2023,30 +2055,32 @@ imports = [
     "hms",
     "lifecycle",
     "methods",
-    "readr (>= 0.1.0)",
-    "rlang (>= 0.4.0)",
+    "rlang (>= 1.2.0)",
+    "S7 (>= 1.0.0)",
     "tibble",
     "tidyselect",
     "vctrs (>= 0.3.0)",
 ]
 suggests = [
     "covr",
-    "crayon",
     "fs",
     "knitr",
     "pillar (>= 1.4.0)",
     "rmarkdown",
     "testthat (>= 3.0.0)",
     "utf8",
+    "withr",
 ]
 linking_to = [
+    "cli",
     "cpp11",
 ]
 vignette_builder = "knitr"
+"config/build/compilation-database" = "true"
 "config/needs/website" = "tidyverse/tidytemplate"
+"config/roxygen2/version" = "8.1.0"
 "config/testthat/edition" = "3"
 encoding = "UTF-8"
-roxygen_note = "7.3.2"
 system_requirements = "GNU make, zlib: zlib1g-dev (deb), zlib-devel (rpm)"
 needs_compilation = "yes"
 author = "Hadley Wickham [aut, cre], Evan Miller [aut, cph] (Author of included ReadStat code), Danny Smith [aut], Posit Software, PBC [cph, fnd]"
@@ -2800,19 +2834,18 @@ repository = "CRAN"
 
 [renv.packages.litedown]
 package = "litedown"
-version = "0.11"
+version = "1.1"
 source = "Repository"
 type = "Package"
 title = "A Lightweight Version of R Markdown"
-"authors@r" = "c( person(\"Yihui\", \"Xie\", role = c(\"aut\", \"cre\"), email = \"xie@yihui.name\", comment = c(ORCID = \"0000-0003-0645-5666\", URL = \"https://yihui.org\")), person(\"Tim\", \"Taylor\", role = \"ctb\", comment = c(ORCID = \"0000-0002-8587-7113\")), person() )"
-description = "Render R Markdown to Markdown (without using 'knitr'), and Markdown to lightweight HTML or 'LaTeX' documents with the 'commonmark' package (instead of 'Pandoc'). Some missing Markdown features in 'commonmark' are also supported, such as raw HTML or 'LaTeX' blocks, 'LaTeX' math, superscripts, subscripts, footnotes, element attributes, and appendices, but not all 'Pandoc' Markdown features are (or will be) supported. With additional JavaScript and CSS, you can also create HTML slides and articles. This package can be viewed as a trimmed-down version of R Markdown and 'knitr'. It does not aim at rich Markdown features or a large variety of output formats (the primary formats are HTML and 'LaTeX'). Book and website projects of multiple input documents are also supported."
+"authors@r" = "c( person(\"Yihui\", \"Xie\", role = c(\"aut\", \"cre\"), email = \"xie@yihui.name\", comment = c(ORCID = \"0000-0003-0645-5666\", URL = \"https://yihui.org\")), person(\"Tim\", \"Taylor\", role = \"ctb\", comment = c(ORCID = \"0000-0002-8587-7113\")), person(\"John\", \"MacFarlane\", role = \"cph\", comment = \"Author of cmark\"), person(\"Jeroen\", \"Ooms\", role = c(\"ctb\", \"cph\"), comment = \"Author of the R bindings to cmark in the commonmark package, from which the C glue code was adapted\"), person(\"GitHub, Inc.\", role = \"cph\", comment = \"Author of the cmark-gfm extensions\") )"
+description = "Render R Markdown to Markdown (without using 'knitr'), and Markdown to lightweight HTML or 'LaTeX' documents via the bundled 'cmark-gfm' library (instead of 'Pandoc'). Some missing Markdown features in 'cmark-gfm' are also supported, such as raw HTML or 'LaTeX' blocks, 'LaTeX' math, superscripts, subscripts, footnotes, element attributes, and appendices, but not all 'Pandoc' Markdown features are (or will be) supported. With additional JavaScript and CSS, you can also create HTML slides and articles. This package can be viewed as a trimmed-down version of R Markdown and 'knitr'. It does not aim at rich Markdown features or a large variety of output formats (the primary formats are HTML and 'LaTeX'). Book and website projects of multiple input documents are also supported."
 depends = [
     "R (>= 3.2.0)",
 ]
 imports = [
     "utils",
-    "commonmark (>= 2.0.0)",
-    "xfun (>= 0.55)",
+    "xfun (>= 0.63)",
 ]
 suggests = [
     "rbibutils",
@@ -2824,12 +2857,49 @@ suggests = [
 license = "MIT + file LICENSE"
 url = "https://github.com/yihui/litedown"
 bug_reports = "https://github.com/yihui/litedown/issues"
-vignette_builder = "litedown"
 encoding = "UTF-8"
-"config/roxygen2/version" = "8.1.0"
-needs_compilation = "no"
-author = "Yihui Xie [aut, cre] (ORCID: <https://orcid.org/0000-0003-0645-5666>, URL: https://yihui.org), Tim Taylor [ctb] (ORCID: <https://orcid.org/0000-0002-8587-7113>)"
+"config/roxygen2/version" = "8.1.2"
+needs_compilation = "yes"
+author = "Yihui Xie [aut, cre] (ORCID: <https://orcid.org/0000-0003-0645-5666>, URL: https://yihui.org), Tim Taylor [ctb] (ORCID: <https://orcid.org/0000-0002-8587-7113>), John MacFarlane [cph] (Author of cmark), Jeroen Ooms [ctb, cph] (Author of the R bindings to cmark in the commonmark package, from which the C glue code was adapted), GitHub, Inc. [cph] (Author of the cmark-gfm extensions)"
 maintainer = "Yihui Xie <xie@yihui.name>"
+repository = "CRAN"
+
+[renv.packages.lobstr]
+package = "lobstr"
+version = "1.2.2"
+source = "Repository"
+title = "Visualize R Data Structures with Trees"
+"authors@r" = "c( person(\"Hadley\", \"Wickham\", , \"hadley@posit.co\", role = c(\"aut\", \"cre\")), person(\"Posit Software, PBC\", role = c(\"cph\", \"fnd\")) )"
+description = "A set of tools for inspecting and understanding R data structures inspired by str(). Includes ast() for visualizing abstract syntax trees, ref() for showing shared references, cst() for showing call stack trees, and obj_size() for computing object sizes."
+license = "MIT + file LICENSE"
+url = "https://lobstr.r-lib.org/, https://github.com/r-lib/lobstr"
+bug_reports = "https://github.com/r-lib/lobstr/issues"
+depends = [
+    "R (>= 3.6.0)",
+]
+imports = [
+    "crayon",
+    "methods",
+    "prettyunits",
+    "rlang (>= 1.0.0)",
+]
+suggests = [
+    "covr",
+    "pillar",
+    "pkgdown",
+    "testthat (>= 3.0.0)",
+]
+linking_to = [
+    "cpp11 (>= 0.4.2)",
+]
+"config/build/compilation-database" = "true"
+"config/needs/website" = "tidyverse/tidytemplate"
+"config/roxygen2/version" = "8.1.0"
+"config/testthat/edition" = "3"
+encoding = "UTF-8"
+needs_compilation = "yes"
+author = "Hadley Wickham [aut, cre], Posit Software, PBC [cph, fnd]"
+maintainer = "Hadley Wickham <hadley@posit.co>"
 repository = "CRAN"
 
 [renv.packages.lubridate]
@@ -2911,14 +2981,14 @@ repository = "CRAN"
 
 [renv.packages.markdown]
 package = "markdown"
-version = "2.0"
+version = "2.1"
 source = "Repository"
 type = "Package"
-title = "Render Markdown with 'commonmark'"
+title = "A Thin Wrapper of 'litedown' to Render Markdown Documents"
 "authors@r" = "c( person(\"Yihui\", \"Xie\", role = c(\"aut\", \"cre\"), email = \"xie@yihui.name\", comment = c(ORCID = \"0000-0003-0645-5666\")), person(\"JJ\", \"Allaire\", role = \"aut\"), person(\"Jeffrey\", \"Horner\", role = \"aut\"), person(\"Henrik\", \"Bengtsson\", role = \"ctb\"), person(\"Jim\", \"Hester\", role = \"ctb\"), person(\"Yixuan\", \"Qiu\", role = \"ctb\"), person(\"Kohske\", \"Takahashi\", role = \"ctb\"), person(\"Adam\", \"November\", role = \"ctb\"), person(\"Nacho\", \"Caballero\", role = \"ctb\"), person(\"Jeroen\", \"Ooms\", role = \"ctb\"), person(\"Thomas\", \"Leeper\", role = \"ctb\"), person(\"Joe\", \"Cheng\", role = \"ctb\"), person(\"Andrzej\", \"Oles\", role = \"ctb\"), person(given = \"Posit Software, PBC\", role = c(\"cph\", \"fnd\")) )"
-description = "Render Markdown to full and lightweight HTML/LaTeX documents with the 'commonmark' package. This package has been superseded by 'litedown'."
+description = "Render Markdown to HTML/LaTeX. This package has been superseded by 'litedown'. Please call 'litedown::mark()' directly."
 depends = [
-    "R (>= 2.11.1)",
+    "R (>= 3.2.0)",
 ]
 imports = [
     "utils",
@@ -2934,10 +3004,10 @@ suggests = [
 license = "MIT + file LICENSE"
 url = "https://github.com/rstudio/markdown"
 bug_reports = "https://github.com/rstudio/markdown/issues"
-roxygen_note = "7.3.2"
 encoding = "UTF-8"
+"config/roxygen2/version" = "8.1.1"
 needs_compilation = "no"
-author = "Yihui Xie [aut, cre] (<https://orcid.org/0000-0003-0645-5666>), JJ Allaire [aut], Jeffrey Horner [aut], Henrik Bengtsson [ctb], Jim Hester [ctb], Yixuan Qiu [ctb], Kohske Takahashi [ctb], Adam November [ctb], Nacho Caballero [ctb], Jeroen Ooms [ctb], Thomas Leeper [ctb], Joe Cheng [ctb], Andrzej Oles [ctb], Posit Software, PBC [cph, fnd]"
+author = "Yihui Xie [aut, cre] (ORCID: <https://orcid.org/0000-0003-0645-5666>), JJ Allaire [aut], Jeffrey Horner [aut], Henrik Bengtsson [ctb], Jim Hester [ctb], Yixuan Qiu [ctb], Kohske Takahashi [ctb], Adam November [ctb], Nacho Caballero [ctb], Jeroen Ooms [ctb], Thomas Leeper [ctb], Joe Cheng [ctb], Andrzej Oles [ctb], Posit Software, PBC [cph, fnd]"
 maintainer = "Yihui Xie <xie@yihui.name>"
 repository = "CRAN"
 
@@ -2992,6 +3062,47 @@ author = "Yihui Xie [aut, cre] (<https://orcid.org/0000-0003-0645-5666>, https:/
 maintainer = "Yihui Xie <xie@yihui.name>"
 repository = "CRAN"
 
+[renv.packages.mirai]
+package = "mirai"
+version = "2.7.4"
+source = "Repository"
+type = "Package"
+title = "Minimalist Async Evaluation Framework for R"
+"authors@r" = "c( person(\"Charlie\", \"Gao\", , \"charlie.gao@posit.co\", role = c(\"aut\", \"cre\"), comment = c(ORCID = \"0000-0002-0750-061X\")), person(\"Joe\", \"Cheng\", , \"joe@posit.co\", role = \"ctb\"), person(\"Posit Software, PBC\", role = c(\"cph\", \"fnd\"), comment = c(ROR = \"03wc8by49\")), person(\"Hibiki AI Limited\", role = \"cph\") )"
+description = "Evaluates R expressions asynchronously and in parallel, locally or distributed across networks. An official parallel cluster type for R. Built on 'nanonext' and 'NNG', its non-polling, event-driven architecture scales from a laptop to thousands of processes across high-performance computing clusters and cloud platforms. Features FIFO scheduling with task cancellation and bounded queues, promises for reactive programming, 'OpenTelemetry' distributed tracing, and custom serialization for cross-language data types."
+license = "MIT + file LICENSE"
+url = "https://mirai.r-lib.org, https://github.com/r-lib/mirai"
+bug_reports = "https://github.com/r-lib/mirai/issues"
+depends = [
+    "R (>= 3.6)",
+]
+imports = [
+    "nanonext (>= 1.10.4)",
+]
+suggests = [
+    "cli",
+    "litedown",
+    "mori",
+    "otel",
+    "otelsdk",
+    "secretbase",
+]
+enhances = [
+    "parallel",
+    "promises",
+]
+vignette_builder = "litedown"
+"config/needs/coverage" = "rlang"
+"config/needs/website" = "tidyverse/tidytemplate"
+"config/roxygen2/markdown" = "TRUE"
+"config/roxygen2/version" = "8.1.1"
+"config/usethis/last-upkeep" = "2026-07-11"
+encoding = "UTF-8"
+needs_compilation = "no"
+author = "Charlie Gao [aut, cre] (ORCID: <https://orcid.org/0000-0002-0750-061X>), Joe Cheng [ctb], Posit Software, PBC [cph, fnd] (ROR: <https://ror.org/03wc8by49>), Hibiki AI Limited [cph]"
+maintainer = "Charlie Gao <charlie.gao@posit.co>"
+repository = "CRAN"
+
 [renv.packages.modelr]
 package = "modelr"
 version = "0.1.11"
@@ -3031,9 +3142,45 @@ author = "Hadley Wickham [aut, cre], Posit Software, PBC [cph, fnd]"
 maintainer = "Hadley Wickham <hadley@posit.co>"
 repository = "CRAN"
 
+[renv.packages.nanonext]
+package = "nanonext"
+version = "1.10.4"
+source = "Repository"
+type = "Package"
+title = "Lightweight Toolkit for Messaging, Concurrency and the Web"
+"authors@r" = "c( person(\"Charlie\", \"Gao\", , \"charlie.gao@posit.co\", role = c(\"aut\", \"cre\"), comment = c(ORCID = \"0000-0002-0750-061X\")), person(\"Posit Software, PBC\", role = c(\"cph\", \"fnd\"), comment = c(ROR = \"03wc8by49\")), person(\"Hibiki AI Limited\", role = \"cph\"), person(\"Staysail Systems, Inc.\", role = \"cph\", comment = \"NNG library\"), person(\"Capitar IT Group BV\", role = \"cph\", comment = \"NNG library\"), person(\"The Mbed TLS Contributors\", role = \"cph\", comment = \"Mbed TLS library\"), person(\"Pierre\", \"L'Ecuyer\", role = \"cph\", comment = \"RngStreams library\"), person(\"sakura authors\", role = \"cph\", comment = \"Serialization hooks\"), person(\"R Consortium\", role = \"fnd\", comment = c(ROR = \"01z833950\")) )"
+description = "R binding for NNG (Nanomsg Next Gen), a successor to ZeroMQ. A toolkit for messaging, concurrency and the web. High-performance socket messaging over in-process, IPC, TCP, WebSocket and secure TLS transports implements 'Scalability Protocols', a standard for common communications patterns including publish/subscribe, request/reply and survey. A threaded concurrency framework with intuitive 'aio' objects that resolve automatically upon completion of asynchronous operations, and synchronisation primitives that allow R to wait on events signalled by concurrent threads. A unified HTTP server hosting REST endpoints, WebSocket connections and streaming on a single port, with a built-in HTTP client."
+license = "MIT + file LICENSE"
+url = "https://nanonext.r-lib.org, https://github.com/r-lib/nanonext"
+bug_reports = "https://github.com/r-lib/nanonext/issues"
+depends = [
+    "R (>= 3.6)",
+]
+suggests = [
+    "later",
+    "litedown",
+    "yaml",
+]
+enhances = [
+    "promises",
+]
+vignette_builder = "litedown"
+biarch = "true"
+"config/build/compilation-database" = "true"
+"config/needs/website" = "tidyverse/tidytemplate"
+"config/roxygen2/markdown" = "TRUE"
+"config/roxygen2/version" = "8.1.0"
+"config/usethis/last-upkeep" = "2026-07-11"
+encoding = "UTF-8"
+system_requirements = "'libnng' >= 1.12 and 'libmbedtls' >= 3.0 (optional, bundled sources compiled otherwise)"
+needs_compilation = "yes"
+author = "Charlie Gao [aut, cre] (ORCID: <https://orcid.org/0000-0002-0750-061X>), Posit Software, PBC [cph, fnd] (ROR: <https://ror.org/03wc8by49>), Hibiki AI Limited [cph], Staysail Systems, Inc. [cph] (NNG library), Capitar IT Group BV [cph] (NNG library), The Mbed TLS Contributors [cph] (Mbed TLS library), Pierre L'Ecuyer [cph] (RngStreams library), sakura authors [cph] (Serialization hooks), R Consortium [fnd] (ROR: <https://ror.org/01z833950>)"
+maintainer = "Charlie Gao <charlie.gao@posit.co>"
+repository = "CRAN"
+
 [renv.packages.openssl]
 package = "openssl"
-version = "2.4.2"
+version = "3.0.0"
 source = "Repository"
 type = "Package"
 title = "Toolkit for Encryption, Signatures and Certificates Based on OpenSSL"
@@ -3066,14 +3213,13 @@ repository = "CRAN"
 
 [renv.packages.otel]
 package = "otel"
-version = "0.2.0"
+version = "0.3.0"
 source = "Repository"
 title = "OpenTelemetry R API"
 "authors@r" = "person(\"Gábor\", \"Csárdi\", , \"csardi.gabor@gmail.com\", role = c(\"aut\", \"cre\"))"
 description = "High-quality, ubiquitous, and portable telemetry to enable effective observability. OpenTelemetry is a collection of tools, APIs, and SDKs used to instrument, generate, collect, and export telemetry data (metrics, logs, and traces) for analysis in order to understand your software's performance and behavior. This package implements the OpenTelemetry API: <https://opentelemetry.io/docs/specs/otel/>. Use this package as a dependency if you want to instrument your R package for OpenTelemetry."
 license = "MIT + file LICENSE"
 encoding = "UTF-8"
-roxygen_note = "7.3.2.9000"
 depends = [
     "R (>= 3.6.0)",
 ]
@@ -3082,7 +3228,7 @@ suggests = [
     "cli",
     "glue",
     "jsonlite",
-    "otelsdk",
+    "otelsdk (>= 0.2.4)",
     "processx",
     "shiny",
     "spelling",
@@ -3093,8 +3239,8 @@ suggests = [
 "config/needs/website" = "tidyverse/tidytemplate"
 "config/testthat/edition" = "3"
 url = "https://otel.r-lib.org, https://github.com/r-lib/otel"
-additional_repositories = "https://github.com/r-lib/otelsdk/releases/download/devel"
 bug_reports = "https://github.com/r-lib/otel/issues"
+"config/roxygen2/version" = "8.1.1"
 needs_compilation = "no"
 author = "Gábor Csárdi [aut, cre]"
 maintainer = "Gábor Csárdi <csardi.gabor@gmail.com>"
@@ -3303,10 +3449,11 @@ repository = "CRAN"
 
 [renv.packages.processx]
 package = "processx"
-version = "3.9.0"
+version = "3.10.0"
 source = "Repository"
+"config/rig/note" = "This file was created by rig, do not edit it manually"
 title = "Execute and Control System Processes"
-"authors@r" = "c( person(\"Gábor\", \"Csárdi\", , \"csardi.gabor@gmail.com\", role = c(\"aut\", \"cre\", \"cph\"), comment = c(ORCID = \"0000-0001-7098-9676\")), person(\"Winston\", \"Chang\", role = \"aut\"), person(\"Posit Software, PBC\", role = c(\"cph\", \"fnd\"), comment = c(ROR = \"03wc8by49\")), person(\"Ascent Digital Services\", role = c(\"cph\", \"fnd\")) )"
+"authors@r" = "c( person(\"Gábor\", \"Csárdi\", email = \"csardi.gabor@gmail.com\", role = c(\"aut\", \"cre\", \"cph\"), comment = c(ORCID = \"0000-0001-7098-9676\")), person(\"Winston\", \"Chang\", role = \"aut\"), person(\"Posit Software, PBC\", role = c(\"cph\", \"fnd\"), comment = c(ROR = \"03wc8by49\")), person(\"Ascent Digital Services\", role = c(\"cph\", \"fnd\")) )"
 description = "Tools to run system processes in the background.  It can check if a background process is running; wait on a background process to finish; get the exit status of finished processes; kill background processes. It can read the standard output and error of the processes, using non-blocking connections. 'processx' can poll a process for standard output or error, with a timeout. It can also poll several processes at once."
 license = "MIT + file LICENSE"
 url = "https://processx.r-lib.org, https://github.com/r-lib/processx"
@@ -3327,16 +3474,20 @@ suggests = [
     "curl",
     "debugme",
     "parallel",
+    "pkgload",
     "rlang (>= 1.0.2)",
     "testthat (>= 3.0.0)",
     "webfakes",
     "withr",
 ]
-"config/needs/website" = "tidyverse/tidytemplate"
+"config/needs/check" = "rcmdcheck"
+"config/needs/coverage" = "gaborcsardi/uncovr"
+"config/needs/website" = "pkgdown, tidyverse/tidytemplate"
 "config/testthat/edition" = "3"
 "config/usethis/last-upkeep" = "2025-04-25"
+"config/testthat/parallel" = "true"
 encoding = "UTF-8"
-roxygen_note = "7.3.3"
+"config/roxygen2/version" = "8.1.1"
 needs_compilation = "yes"
 author = "Gábor Csárdi [aut, cre, cph] (ORCID: <https://orcid.org/0000-0001-7098-9676>), Winston Chang [aut], Posit Software, PBC [cph, fnd] (ROR: <https://ror.org/03wc8by49>), Ascent Digital Services [cph, fnd]"
 maintainer = "Gábor Csárdi <csardi.gabor@gmail.com>"
@@ -3489,7 +3640,7 @@ repository = "CRAN"
 
 [renv.packages.purrr]
 package = "purrr"
-version = "1.2.2"
+version = "1.3.0"
 source = "Repository"
 title = "Functional Programming Tools"
 "authors@r" = "c( person(\"Hadley\", \"Wickham\", , \"hadley@posit.co\", role = c(\"aut\", \"cre\"), comment = c(ORCID = \"0000-0003-4757-117X\")), person(\"Lionel\", \"Henry\", , \"lionel@posit.co\", role = \"aut\"), person(\"Posit Software, PBC\", role = c(\"cph\", \"fnd\"), comment = c(ROR = \"https://ror.org/03wc8by49\")) )"
@@ -3501,24 +3652,23 @@ depends = [
     "R (>= 4.1)",
 ]
 imports = [
+    "carrier (>= 0.4.0)",
     "cli (>= 3.6.1)",
     "lifecycle (>= 1.0.3)",
     "magrittr (>= 1.5.0)",
-    "rlang (>= 1.1.1)",
+    "mirai (>= 2.7.4)",
+    "rlang (>= 1.3.0)",
     "vctrs (>= 0.6.3)",
 ]
 suggests = [
-    "carrier (>= 0.3.0)",
     "covr",
     "dplyr (>= 0.7.8)",
     "httr",
     "knitr",
     "lubridate",
-    "mirai (>= 2.5.1)",
     "rmarkdown",
     "testthat (>= 3.0.0)",
     "tibble",
-    "tidyselect",
 ]
 linking_to = [
     "cli",
@@ -3527,10 +3677,10 @@ vignette_builder = "knitr"
 biarch = "true"
 "config/build/compilation-database" = "true"
 "config/needs/website" = "tidyverse/tidytemplate, tidyr"
+"config/roxygen2/version" = "8.1.1"
 "config/testthat/edition" = "3"
 "config/testthat/parallel" = "TRUE"
 encoding = "UTF-8"
-roxygen_note = "7.3.3"
 needs_compilation = "yes"
 author = "Hadley Wickham [aut, cre] (ORCID: <https://orcid.org/0000-0003-4757-117X>), Lionel Henry [aut], Posit Software, PBC [cph, fnd] (ROR: <https://ror.org/03wc8by49>)"
 maintainer = "Hadley Wickham <hadley@posit.co>"
@@ -3706,23 +3856,26 @@ repository = "CRAN"
 
 [renv.packages.readxl]
 package = "readxl"
-version = "1.5.0.1"
+version = "1.6.0"
 source = "Repository"
 title = "Read Excel Files"
-"authors@r" = "c( person(\"Hadley\", \"Wickham\", , \"hadley@posit.co\", role = \"aut\", comment = c(ORCID = \"0000-0003-4757-117X\")), person(\"Jennifer\", \"Bryan\", , \"jenny@posit.co\", role = c(\"aut\", \"cre\"), comment = c(ORCID = \"0000-0002-6983-2759\")), person(\"Posit, PBC\", role = c(\"cph\", \"fnd\"), comment = \"Copyright holder of all R code and all C/C++ code without explicit copyright attribution\"), person(\"Marcin\", \"Kalicinski\", role = c(\"ctb\", \"cph\"), comment = \"Author of included RapidXML code\"), person(\"Komarov Valery\", role = c(\"ctb\", \"cph\"), comment = \"Author of included libxls code\"), person(\"Christophe Leitienne\", role = c(\"ctb\", \"cph\"), comment = \"Author of included libxls code\"), person(\"Bob Colbert\", role = c(\"ctb\", \"cph\"), comment = \"Author of included libxls code\"), person(\"David Hoerl\", role = c(\"ctb\", \"cph\"), comment = \"Author of included libxls code\"), person(\"Evan Miller\", role = c(\"ctb\", \"cph\"), comment = \"Author of included libxls code\") )"
-description = "Import excel files into R. Supports '.xls' via the embedded 'libxls' C library <https://github.com/libxls/libxls> and '.xlsx' via the embedded 'RapidXML' C++ library <https://rapidxml.sourceforge.net/>.  Works on Windows, Mac and Linux without external dependencies."
+"authors@r" = "c( person(\"Hadley\", \"Wickham\", , \"hadley@posit.co\", role = \"aut\", comment = c(ORCID = \"0000-0003-4757-117X\")), person(\"Jennifer\", \"Bryan\", , \"jenny@posit.co\", role = c(\"aut\", \"cre\"), comment = c(ORCID = \"0000-0002-6983-2759\")), person(\"Posit, PBC\", role = c(\"cph\", \"fnd\"), comment = \"Copyright holder of all R code and all C/C++ code without explicit copyright attribution\"), person(\"Marcin\", \"Kalicinski\", role = c(\"ctb\", \"cph\"), comment = \"Author of included RapidXML code\"), person(\"Komarov Valery\", role = c(\"ctb\", \"cph\"), comment = \"Author of included libxls code\"), person(\"Christophe Leitienne\", role = c(\"ctb\", \"cph\"), comment = \"Author of included libxls code\"), person(\"Bob Colbert\", role = c(\"ctb\", \"cph\"), comment = \"Author of included libxls code\"), person(\"David Hoerl\", role = c(\"ctb\", \"cph\"), comment = \"Author of included libxls code\"), person(\"Evan Miller\", role = c(\"ctb\", \"cph\"), comment = \"Author of included libxls code\"), person(\"kokke\", role = \"ctb\", comment = \"Author of included tiny-AES-c code\") )"
+description = "Import excel files into R. Supports '.xls' via the embedded 'libxls' C library <https://github.com/libxls/libxls> and '.xlsx' via the embedded 'RapidXML' C++ library <https://rapidxml.sourceforge.net/>.  Works on Windows, Mac and Linux without external dependencies. Reading of password-encrypted '.xlsx' files is supported via the embedded 'tiny-AES-c' C library <https://github.com/kokke/tiny-AES-c>."
 license = "MIT + file LICENSE"
 url = "https://readxl.tidyverse.org, https://github.com/tidyverse/readxl"
 bug_reports = "https://github.com/tidyverse/readxl/issues"
 depends = [
-    "R (>= 4.1)",
+    "R (>= 4.2)",
 ]
 imports = [
     "cellranger",
+    "cli",
+    "rlang",
     "tibble (>= 2.0.1)",
     "utils",
 ]
 suggests = [
+    "askpass",
     "covr",
     "knitr",
     "rmarkdown",
@@ -3736,12 +3889,12 @@ linking_to = [
 vignette_builder = "knitr"
 "config/build/compilation-database" = "true"
 "config/needs/website" = "tidyverse/tidytemplate, tidyverse"
-"config/roxygen2/version" = "8.0.0"
+"config/roxygen2/version" = "8.1.0"
 "config/testthat/edition" = "3"
 encoding = "UTF-8"
-note = "libxls v1.6.3 c199d13"
+note = "libxls v1.6.4 34c7cc6; tiny-AES-c 2385675"
 needs_compilation = "yes"
-author = "Hadley Wickham [aut] (ORCID: <https://orcid.org/0000-0003-4757-117X>), Jennifer Bryan [aut, cre] (ORCID: <https://orcid.org/0000-0002-6983-2759>), Posit, PBC [cph, fnd] (Copyright holder of all R code and all C/C++ code without explicit copyright attribution), Marcin Kalicinski [ctb, cph] (Author of included RapidXML code), Komarov Valery [ctb, cph] (Author of included libxls code), Christophe Leitienne [ctb, cph] (Author of included libxls code), Bob Colbert [ctb, cph] (Author of included libxls code), David Hoerl [ctb, cph] (Author of included libxls code), Evan Miller [ctb, cph] (Author of included libxls code)"
+author = "Hadley Wickham [aut] (ORCID: <https://orcid.org/0000-0003-4757-117X>), Jennifer Bryan [aut, cre] (ORCID: <https://orcid.org/0000-0002-6983-2759>), Posit, PBC [cph, fnd] (Copyright holder of all R code and all C/C++ code without explicit copyright attribution), Marcin Kalicinski [ctb, cph] (Author of included RapidXML code), Komarov Valery [ctb, cph] (Author of included libxls code), Christophe Leitienne [ctb, cph] (Author of included libxls code), Bob Colbert [ctb, cph] (Author of included libxls code), David Hoerl [ctb, cph] (Author of included libxls code), Evan Miller [ctb, cph] (Author of included libxls code), kokke [ctb] (Author of included tiny-AES-c code)"
 maintainer = "Jennifer Bryan <jenny@posit.co>"
 repository = "CRAN"
 
@@ -3952,7 +4105,7 @@ repository = "CRAN"
 
 [renv.packages.rmarkdown]
 package = "rmarkdown"
-version = "2.32"
+version = "2.33"
 source = "Repository"
 type = "Package"
 title = "Dynamic Documents for R"
@@ -3999,7 +4152,7 @@ vignette_builder = "knitr"
 "config/testthat/edition" = "3"
 encoding = "UTF-8"
 system_requirements = "pandoc (>= 2.8) - http://pandoc.org"
-"config/roxygen2/version" = "8.1.0"
+"config/roxygen2/version" = "8.1.2"
 needs_compilation = "no"
 author = "JJ Allaire [aut], Yihui Xie [aut, cre] (ORCID: <https://orcid.org/0000-0003-0645-5666>), Christophe Dervieux [aut] (ORCID: <https://orcid.org/0000-0003-4474-2498>), Jonathan McPherson [aut], Javier Luraschi [aut], Kevin Ushey [aut], Aron Atkins [aut], Hadley Wickham [aut], Joe Cheng [aut], Winston Chang [aut], Richard Iannone [aut] (ORCID: <https://orcid.org/0000-0003-3925-190X>), Andrew Dunning [ctb] (ORCID: <https://orcid.org/0000-0003-0464-5036>), Atsushi Yasumoto [ctb, cph] (ORCID: <https://orcid.org/0000-0002-8335-495X>, cph: Number sections Lua filter), Barret Schloerke [ctb], Carson Sievert [ctb] (ORCID: <https://orcid.org/0000-0002-4958-2844>), Devon Ryan [ctb] (ORCID: <https://orcid.org/0000-0002-8549-0971>), Frederik Aust [ctb] (ORCID: <https://orcid.org/0000-0003-4900-788X>), Jeff Allen [ctb], JooYoung Seo [ctb] (ORCID: <https://orcid.org/0000-0002-4064-6012>), Malcolm Barrett [ctb], Rob Hyndman [ctb], Romain Lesur [ctb], Roy Storey [ctb], Ruben Arslan [ctb], Sergio Oller [ctb], Posit Software, PBC [cph, fnd], jQuery UI contributors [ctb, cph] (jQuery UI library; authors listed in inst/rmd/h/jqueryui/AUTHORS.txt), Mark Otto [ctb] (Bootstrap library), Jacob Thornton [ctb] (Bootstrap library), Bootstrap contributors [ctb] (Bootstrap library), Twitter, Inc [cph] (Bootstrap library), Alexander Farkas [ctb, cph] (html5shiv library), Scott Jehl [ctb, cph] (Respond.js library), Ivan Sagalaev [ctb, cph] (highlight.js library), Greg Franko [ctb, cph] (tocify library), John MacFarlane [ctb, cph] (Pandoc templates), Google, Inc. [ctb, cph] (ioslides library), Dave Raggett [ctb] (slidy library), W3C [cph] (slidy library), Dave Gandy [ctb, cph] (Font-Awesome), Ben Sperry [ctb] (Ionicons), Drifty [cph] (Ionicons), Aidan Lister [ctb, cph] (jQuery StickyTabs), Benct Philip Jonsson [ctb, cph] (pagebreak Lua filter), Albert Krewinkel [ctb, cph] (pagebreak Lua filter)"
 maintainer = "Yihui Xie <xie@yihui.name>"
@@ -4036,11 +4189,11 @@ repository = "CRAN"
 
 [renv.packages.rvest]
 package = "rvest"
-version = "1.0.5"
+version = "1.1.0"
 source = "Repository"
 title = "Easily Harvest (Scrape) Web Pages"
 "authors@r" = "c( person(\"Hadley\", \"Wickham\", , \"hadley@posit.co\", role = c(\"aut\", \"cre\")), person(\"Posit Software, PBC\", role = c(\"cph\", \"fnd\"), comment = c(ROR = \"03wc8by49\")) )"
-description = "Wrappers around the 'xml2' and 'httr' packages to make it easy to download, then manipulate, HTML and XML."
+description = "Wraps the 'xml2' package to make it easy to download, then manipulate, HTML and XML. Also supports interacting with forms and scraping dynamic pages with a live browser."
 license = "MIT + file LICENSE"
 url = "https://rvest.tidyverse.org/, https://github.com/tidyverse/rvest"
 bug_reports = "https://github.com/tidyverse/rvest/issues"
@@ -4050,20 +4203,23 @@ depends = [
 imports = [
     "cli",
     "glue",
-    "httr (>= 0.5)",
     "lifecycle (>= 1.0.3)",
-    "magrittr",
+    "R6",
     "rlang (>= 1.1.0)",
     "selectr",
     "tibble",
     "xml2 (>= 1.4.0)",
 ]
 suggests = [
-    "chromote",
+    "chromote (>= 0.5.0)",
     "covr",
+    "httr (>= 0.5)",
+    "httr2",
+    "jsonlite",
     "knitr",
+    "later",
+    "promises",
     "purrr",
-    "R6",
     "readr",
     "repurrrsive",
     "rmarkdown",
@@ -4075,11 +4231,11 @@ suggests = [
 ]
 vignette_builder = "knitr"
 "config/needs/website" = "tidyverse/tidytemplate"
+"config/roxygen2/version" = "8.1.1"
 "config/testthat/edition" = "3"
 "config/testthat/parallel" = "true"
 encoding = "UTF-8"
 language = "en-US"
-roxygen_note = "7.3.2"
 needs_compilation = "no"
 author = "Hadley Wickham [aut, cre], Posit Software, PBC [cph, fnd] (ROR: <https://ror.org/03wc8by49>)"
 maintainer = "Hadley Wickham <hadley@posit.co>"
@@ -4123,38 +4279,38 @@ repository = "CRAN"
 
 [renv.packages.sass]
 package = "sass"
-version = "0.4.10"
+version = "0.5.0"
 source = "Repository"
 type = "Package"
 title = "Syntactically Awesome Style Sheets ('Sass')"
+"authors@r" = "c( person(\"Joe\", \"Cheng\", , \"joe@posit.co\", role = \"aut\"), person(\"Timothy\", \"Mastny\", , \"tim.mastny@gmail.com\", role = \"aut\"), person(\"Richard\", \"Iannone\", , \"rich@posit.co\", role = \"aut\", comment = c(ORCID = \"0000-0003-3925-190X\")), person(\"Barret\", \"Schloerke\", , \"barret@posit.co\", role = \"aut\", comment = c(ORCID = \"0000-0001-9986-114X\")), person(\"Carson\", \"Sievert\", , \"carson@posit.co\", role = c(\"aut\", \"cre\"), comment = c(ORCID = \"0000-0002-4958-2844\")), person(\"Christophe\", \"Dervieux\", , \"cderv@posit.co\", role = \"ctb\", comment = c(ORCID = \"0000-0003-4474-2498\")), person(, \"RStudio\", role = c(\"cph\", \"fnd\")), person(, \"Sass Open Source Foundation\", role = c(\"ctb\", \"cph\"), comment = \"LibSass library\"), person(\"Greter\", \"Marcel\", role = c(\"ctb\", \"cph\"), comment = \"LibSass library\"), person(\"Mifsud\", \"Michael\", role = c(\"ctb\", \"cph\"), comment = \"LibSass library\"), person(\"Hampton\", \"Catlin\", role = c(\"ctb\", \"cph\"), comment = \"LibSass library\"), person(\"Natalie\", \"Weizenbaum\", role = c(\"ctb\", \"cph\"), comment = \"LibSass library\"), person(\"Chris\", \"Eppstein\", role = c(\"ctb\", \"cph\"), comment = \"LibSass library\"), person(\"Adams\", \"Joseph\", role = c(\"ctb\", \"cph\"), comment = \"json.cpp\"), person(\"Trifunovic\", \"Nemanja\", role = c(\"ctb\", \"cph\"), comment = \"utf8.h\") )"
 description = "An 'SCSS' compiler, powered by the 'LibSass' library. With this, R developers can use variables, inheritance, and functions to generate dynamic style sheets. The package uses the 'Sass CSS' extension language, which is stable, powerful, and CSS compatible."
-"authors@r" = "c( person(\"Joe\", \"Cheng\", , \"joe@rstudio.com\", \"aut\"), person(\"Timothy\", \"Mastny\", , \"tim.mastny@gmail.com\", \"aut\"), person(\"Richard\", \"Iannone\", , \"rich@rstudio.com\", \"aut\", comment = c(ORCID = \"0000-0003-3925-190X\")), person(\"Barret\", \"Schloerke\", , \"barret@rstudio.com\", \"aut\", comment = c(ORCID = \"0000-0001-9986-114X\")), person(\"Carson\", \"Sievert\", , \"carson@rstudio.com\", c(\"aut\", \"cre\"), comment = c(ORCID = \"0000-0002-4958-2844\")), person(\"Christophe\", \"Dervieux\", , \"cderv@rstudio.com\", c(\"ctb\"), comment = c(ORCID = \"0000-0003-4474-2498\")), person(family = \"RStudio\", role = c(\"cph\", \"fnd\")), person(family = \"Sass Open Source Foundation\", role = c(\"ctb\", \"cph\"), comment = \"LibSass library\"), person(\"Greter\", \"Marcel\", role = c(\"ctb\", \"cph\"), comment = \"LibSass library\"), person(\"Mifsud\", \"Michael\", role = c(\"ctb\", \"cph\"), comment = \"LibSass library\"), person(\"Hampton\", \"Catlin\", role = c(\"ctb\", \"cph\"), comment = \"LibSass library\"), person(\"Natalie\", \"Weizenbaum\", role = c(\"ctb\", \"cph\"), comment = \"LibSass library\"), person(\"Chris\", \"Eppstein\", role = c(\"ctb\", \"cph\"), comment = \"LibSass library\"), person(\"Adams\", \"Joseph\", role = c(\"ctb\", \"cph\"), comment = \"json.cpp\"), person(\"Trifunovic\", \"Nemanja\", role = c(\"ctb\", \"cph\"), comment = \"utf8.h\") )"
 license = "MIT + file LICENSE"
 url = "https://rstudio.github.io/sass/, https://github.com/rstudio/sass"
 bug_reports = "https://github.com/rstudio/sass/issues"
-encoding = "UTF-8"
-roxygen_note = "7.3.2"
-system_requirements = "GNU make"
 imports = [
     "fs (>= 1.2.4)",
-    "rlang (>= 0.4.10)",
     "htmltools (>= 0.5.1)",
     "R6",
     "rappdirs",
+    "rlang (>= 0.4.10)",
 ]
 suggests = [
-    "testthat",
+    "curl",
     "knitr",
     "rmarkdown",
-    "withr",
     "shiny",
-    "curl",
+    "testthat",
+    "withr",
 ]
 vignette_builder = "knitr"
+"config/roxygen2/version" = "8.1.1"
 "config/testthat/edition" = "3"
+encoding = "UTF-8"
+system_requirements = "GNU make"
 needs_compilation = "yes"
-author = "Joe Cheng [aut], Timothy Mastny [aut], Richard Iannone [aut] (<https://orcid.org/0000-0003-3925-190X>), Barret Schloerke [aut] (<https://orcid.org/0000-0001-9986-114X>), Carson Sievert [aut, cre] (<https://orcid.org/0000-0002-4958-2844>), Christophe Dervieux [ctb] (<https://orcid.org/0000-0003-4474-2498>), RStudio [cph, fnd], Sass Open Source Foundation [ctb, cph] (LibSass library), Greter Marcel [ctb, cph] (LibSass library), Mifsud Michael [ctb, cph] (LibSass library), Hampton Catlin [ctb, cph] (LibSass library), Natalie Weizenbaum [ctb, cph] (LibSass library), Chris Eppstein [ctb, cph] (LibSass library), Adams Joseph [ctb, cph] (json.cpp), Trifunovic Nemanja [ctb, cph] (utf8.h)"
-maintainer = "Carson Sievert <carson@rstudio.com>"
+author = "Joe Cheng [aut], Timothy Mastny [aut], Richard Iannone [aut] (ORCID: <https://orcid.org/0000-0003-3925-190X>), Barret Schloerke [aut] (ORCID: <https://orcid.org/0000-0001-9986-114X>), Carson Sievert [aut, cre] (ORCID: <https://orcid.org/0000-0002-4958-2844>), Christophe Dervieux [ctb] (ORCID: <https://orcid.org/0000-0003-4474-2498>), RStudio [cph, fnd], Sass Open Source Foundation [ctb, cph] (LibSass library), Greter Marcel [ctb, cph] (LibSass library), Mifsud Michael [ctb, cph] (LibSass library), Hampton Catlin [ctb, cph] (LibSass library), Natalie Weizenbaum [ctb, cph] (LibSass library), Chris Eppstein [ctb, cph] (LibSass library), Adams Joseph [ctb, cph] (json.cpp), Trifunovic Nemanja [ctb, cph] (utf8.h)"
+maintainer = "Carson Sievert <carson@posit.co>"
 repository = "CRAN"
 
 [renv.packages.scales]
@@ -4203,7 +4359,7 @@ repository = "CRAN"
 
 [renv.packages.selectr]
 package = "selectr"
-version = "0.8-0"
+version = "0.8-1"
 source = "Repository"
 type = "Package"
 title = "Translate CSS Selectors to XPath Expressions"
@@ -4230,7 +4386,7 @@ repository = "CRAN"
 
 [renv.packages.sf]
 package = "sf"
-version = "1.1-3"
+version = "1.1-4"
 source = "Repository"
 title = "Simple Features for R"
 "authors@r" = "c(person(given = \"Edzer\", family = \"Pebesma\", role = c(\"aut\", \"cre\"), email = \"edzer.pebesma@uni-muenster.de\", comment = c(ORCID = \"0000-0001-8049-7069\")), person(given = \"Roger\", family = \"Bivand\", role = \"ctb\", comment = c(ORCID = \"0000-0003-2392-6140\")), person(given = \"Etienne\", family = \"Racine\", role = \"ctb\"), person(given = \"Michael\", family = \"Sumner\", role = \"ctb\"), person(given = \"Ian\", family = \"Cook\", role = \"ctb\"), person(given = \"Tim\", family = \"Keitt\", role = \"ctb\"), person(given = \"Robin\", family = \"Lovelace\", role = \"ctb\"), person(given = \"Hadley\", family = \"Wickham\", role = \"ctb\"), person(given = \"Jeroen\", family = \"Ooms\", role = \"ctb\", comment = c(ORCID = \"0000-0002-4035-0289\")), person(given = \"Kirill\", family = \"M\\u00fcller\", role = \"ctb\"), person(given = \"Thomas Lin\", family = \"Pedersen\", role = \"ctb\"), person(given = \"Dan\", family = \"Baston\", role = \"ctb\"), person(given = \"Dewey\", family = \"Dunnington\", role = \"ctb\", comment = c(ORCID = \"0000-0002-9415-4582\")), person(given = \"Alexandre\", family = \"Courtiol\", role = \"ctb\", comment = c(ORCID = \"0000-0003-0637-2959\")) )"
@@ -4300,8 +4456,8 @@ encoding = "UTF-8"
 "config/testthat/edition" = "2"
 "config/needs/coverage" = "XML"
 "config/roxygen2/markdown" = "TRUE"
-"config/roxygen2/version" = "8.1.0"
-system_requirements = "GDAL (>= 2.0.1), GEOS (>= 3.4.0), PROJ (>= 4.8.0), sqlite3"
+"config/roxygen2/version" = "8.1.2"
+system_requirements = "GDAL (>= 2.0.1), GEOS (>= 3.4.0), PROJ (>= 6.0.0), sqlite3"
 collate = "'RcppExports.R' 'init.R' 'import-standalone-s3-register.R' 'crs.R' 'bbox.R' 'read.R' 'db.R' 'sfc.R' 'sfg.R' 'sf.R' 'bind.R' 'wkb.R' 'wkt.R' 'plot.R' 'geom-measures.R' 'geom-predicates.R' 'geom-transformers.R' 'transform.R' 'proj.R' 'sp.R' 'grid.R' 'arith.R' 'tidyverse.R' 'tidyverse-vctrs.R' 'cast_sfg.R' 'cast_sfc.R' 'graticule.R' 'datasets.R' 'aggregate.R' 'agr.R' 'maps.R' 'join.R' 'sample.R' 'valid.R' 'collection_extract.R' 'jitter.R' 'sgbp.R' 'spatstat.R' 'stars.R' 'crop.R' 'gdal_utils.R' 'nearest.R' 'normalize.R' 'sf-package.R' 'defunct.R' 'z_range.R' 'm_range.R' 'shift_longitude.R' 'make_grid.R' 's2.R' 'terra.R' 'geos-overlayng.R' 'break_antimeridian.R'"
 needs_compilation = "yes"
 author = "Edzer Pebesma [aut, cre] (ORCID: <https://orcid.org/0000-0001-8049-7069>), Roger Bivand [ctb] (ORCID: <https://orcid.org/0000-0003-2392-6140>), Etienne Racine [ctb], Michael Sumner [ctb], Ian Cook [ctb], Tim Keitt [ctb], Robin Lovelace [ctb], Hadley Wickham [ctb], Jeroen Ooms [ctb] (ORCID: <https://orcid.org/0000-0002-4035-0289>), Kirill Müller [ctb], Thomas Lin Pedersen [ctb], Dan Baston [ctb], Dewey Dunnington [ctb] (ORCID: <https://orcid.org/0000-0002-9415-4582>), Alexandre Courtiol [ctb] (ORCID: <https://orcid.org/0000-0003-0637-2959>)"
@@ -4383,7 +4539,7 @@ repository = "CRAN"
 
 [renv.packages.shinyWidgets]
 package = "shinyWidgets"
-version = "0.9.1"
+version = "0.9.2"
 source = "Repository"
 title = "Custom Inputs Widgets for Shiny"
 "authors@r" = "c( person(\"Victor\", \"Perrier\", email = \"victor.perrier@dreamrs.fr\", role = c(\"aut\", \"cre\", \"cph\")), person(\"Fanny\", \"Meyer\", role = \"aut\"), person(\"David\", \"Granjon\", role = \"aut\"), person(\"Ian\", \"Fellows\", role = \"ctb\", comment = \"Methods for mutating vertical tabs & updateMultiInput\"), person(\"Wil\", \"Davis\", role = \"ctb\", comment = \"numericRangeInput function\"), person(\"Spencer\", \"Matthews\", role = \"ctb\", comment = \"autoNumeric methods\"), person(family = \"JavaScript and CSS libraries authors\", role = c(\"ctb\", \"cph\"), comment = \"All authors are listed in LICENSE.md\") )"
@@ -4393,9 +4549,8 @@ bug_reports = "https://github.com/dreamRs/shinyWidgets/issues"
 license = "GPL-3"
 encoding = "UTF-8"
 lazy_data = "true"
-roxygen_note = "7.3.3"
 depends = [
-    "R (>= 3.1.0)",
+    "R (>= 3.5.0)",
 ]
 imports = [
     "bslib",
@@ -4415,6 +4570,7 @@ suggests = [
     "shinydashboard",
     "shinydashboardPlus",
 ]
+"config/roxygen2/version" = "8.1.1"
 needs_compilation = "no"
 author = "Victor Perrier [aut, cre, cph], Fanny Meyer [aut], David Granjon [aut], Ian Fellows [ctb] (Methods for mutating vertical tabs & updateMultiInput), Wil Davis [ctb] (numericRangeInput function), Spencer Matthews [ctb] (autoNumeric methods), JavaScript and CSS libraries authors [ctb, cph] (All authors are listed in LICENSE.md)"
 maintainer = "Victor Perrier <victor.perrier@dreamrs.fr>"
@@ -4514,7 +4670,7 @@ repository = "CRAN"
 
 [renv.packages.sp]
 package = "sp"
-version = "2.2-3"
+version = "2.2-4"
 source = "Repository"
 title = "Classes and Methods for Spatial Data"
 "authors@r" = "c(person(\"Edzer\", \"Pebesma\", role = c(\"aut\", \"cre\"), email = \"edzer.pebesma@uni-muenster.de\"), person(\"Roger\", \"Bivand\", role = \"aut\", email = \"Roger.Bivand@nhh.no\"), person(\"Barry\", \"Rowlingson\", role = \"ctb\"), person(\"Virgilio\", \"Gomez-Rubio\", role = \"ctb\"), person(\"Robert\", \"Hijmans\", role = \"ctb\"), person(\"Michael\", \"Sumner\", role = \"ctb\"), person(\"Don\", \"MacQueen\", role = \"ctb\"), person(\"Jim\", \"Lemon\", role = \"ctb\"), person(\"Finn\", \"Lindgren\", role = \"ctb\"), person(\"Josh\", \"O'Brien\", role = \"ctb\"), person(\"Joseph\", \"O'Rourke\", role = \"ctb\"), person(\"Patrick\", \"Hausmann\", role = \"ctb\"), person(\"Sebastian\", \"Meyer\", role = \"ctb\"))"
@@ -4654,7 +4810,7 @@ repository = "CRAN"
 
 [renv.packages.systemfonts]
 package = "systemfonts"
-version = "1.3.2"
+version = "1.3.6"
 source = "Repository"
 type = "Package"
 title = "System Native Font Finding"
@@ -4683,7 +4839,8 @@ suggests = [
     "ragg",
     "rmarkdown",
     "svglite",
-    "testthat (>= 2.1.0)",
+    "testthat (>= 3.3.0)",
+    "withr",
 ]
 linking_to = [
     "cpp11 (>= 0.2.1)",
@@ -4693,8 +4850,8 @@ vignette_builder = "knitr"
 "config/needs/website" = "tidyverse/tidytemplate"
 "config/usethis/last-upkeep" = "2025-04-23"
 encoding = "UTF-8"
-roxygen_note = "7.3.2"
 system_requirements = "fontconfig, freetype2"
+"config/roxygen2/version" = "8.1.1"
 needs_compilation = "yes"
 author = "Thomas Lin Pedersen [aut, cre] (ORCID: <https://orcid.org/0000-0002-5147-4711>), Jeroen Ooms [aut] (ORCID: <https://orcid.org/0000-0002-4035-0289>), Devon Govett [aut] (Author of font-manager), Posit Software, PBC [cph, fnd] (ROR: <https://ror.org/03wc8by49>)"
 maintainer = "Thomas Lin Pedersen <thomas.pedersen@posit.co>"
@@ -4702,11 +4859,11 @@ repository = "CRAN"
 
 [renv.packages.terra]
 package = "terra"
-version = "1.9-50"
+version = "1.9-67"
 source = "Repository"
 type = "Package"
 title = "Spatial Data Analysis"
-date = "2026-09-08"
+date = "2026-12-16"
 depends = [
     "R (>= 3.5.0)",
     "methods",
@@ -4740,9 +4897,9 @@ license = "GPL (>= 3)"
 url = "https://rspatial.org/, https://rspatial.github.io/terra/"
 bug_reports = "https://github.com/rspatial/terra/issues"
 lazy_load = "yes"
-"authors@r" = "c( person(\"Robert J.\", \"Hijmans\", role=c(\"cre\", \"aut\"),   email=\"r.hijmans@gmail.com\", comment=c(ORCID=\"0000-0001-5872-2872\")),\t\t\t person(\"Andrew\", \"Brown\", role=\"aut\", comment=c(ORCID=\"0000-0002-4565-533X\")), person(c(\"A.\", \"Márcia\"), \"Barbosa\", role=\"aut\", comment=c(ORCID=\"0000-0001-8972-7713\")), person(\"Emanuele\", \"Cordano\", role=\"aut\",comment=c(ORCID=\"0000-0002-3508-5898\")), person(\"Krzysztof\", \"Dyba\", role=\"aut\", comment=c(ORCID=\"0000-0002-8614-3816\")), person(\"Roger\", \"Bivand\", role=\"ctb\", comment=c(ORCID=\"0000-0003-2392-6140\")), person(\"Michael\", \"Chirico\", role=\"ctb\", comment=c(ORCID=\"0000-0003-0787-087X\")), person(\"Edzer\", \"Pebesma\", role=\"ctb\", comment=c(ORCID=\"0000-0001-8049-7069\")), person(\"Barry\", \"Rowlingson\", role=\"ctb\", comment=c(ORCID=\"0000-0002-8586-6625\")), person(\"Michael D.\", \"Sumner\", role=\"ctb\", comment=c(ORCID=\"0000-0002-2471-7511\")))"
+"authors@r" = "c( person(\"Robert J.\", \"Hijmans\", role=c(\"cre\", \"aut\"),   email=\"r.hijmans@gmail.com\", comment=c(ORCID=\"0000-0001-5872-2872\")),\t\t\t person(\"Andrew\", \"Brown\", role=\"aut\", comment=c(ORCID=\"0000-0002-4565-533X\")), person(c(\"A.\", \"Márcia\"), \"Barbosa\", role=\"aut\", comment=c(ORCID=\"0000-0001-8972-7713\")), person(\"Emanuele\", \"Cordano\", role=\"aut\",comment=c(ORCID=\"0000-0002-3508-5898\")), person(\"Krzysztof\", \"Dyba\", role=\"aut\", comment=c(ORCID=\"0000-0002-8614-3816\")), person(\"Michael D.\", \"Sumner\", role=\"aut\", comment=c(ORCID=\"0000-0002-2471-7511\")),\t person(\"Roger\", \"Bivand\", role=\"ctb\", comment=c(ORCID=\"0000-0003-2392-6140\")), person(\"Michael\", \"Chirico\", role=\"ctb\", comment=c(ORCID=\"0000-0003-0787-087X\")), person(\"Edzer\", \"Pebesma\", role=\"ctb\", comment=c(ORCID=\"0000-0001-8049-7069\")), person(\"Barry\", \"Rowlingson\", role=\"ctb\", comment=c(ORCID=\"0000-0002-8586-6625\")))"
 needs_compilation = "yes"
-author = "Robert J. Hijmans [cre, aut] (ORCID: <https://orcid.org/0000-0001-5872-2872>), Andrew Brown [aut] (ORCID: <https://orcid.org/0000-0002-4565-533X>), A. Márcia Barbosa [aut] (ORCID: <https://orcid.org/0000-0001-8972-7713>), Emanuele Cordano [aut] (ORCID: <https://orcid.org/0000-0002-3508-5898>), Krzysztof Dyba [aut] (ORCID: <https://orcid.org/0000-0002-8614-3816>), Roger Bivand [ctb] (ORCID: <https://orcid.org/0000-0003-2392-6140>), Michael Chirico [ctb] (ORCID: <https://orcid.org/0000-0003-0787-087X>), Edzer Pebesma [ctb] (ORCID: <https://orcid.org/0000-0001-8049-7069>), Barry Rowlingson [ctb] (ORCID: <https://orcid.org/0000-0002-8586-6625>), Michael D. Sumner [ctb] (ORCID: <https://orcid.org/0000-0002-2471-7511>)"
+author = "Robert J. Hijmans [cre, aut] (ORCID: <https://orcid.org/0000-0001-5872-2872>), Andrew Brown [aut] (ORCID: <https://orcid.org/0000-0002-4565-533X>), A. Márcia Barbosa [aut] (ORCID: <https://orcid.org/0000-0001-8972-7713>), Emanuele Cordano [aut] (ORCID: <https://orcid.org/0000-0002-3508-5898>), Krzysztof Dyba [aut] (ORCID: <https://orcid.org/0000-0002-8614-3816>), Michael D. Sumner [aut] (ORCID: <https://orcid.org/0000-0002-2471-7511>), Roger Bivand [ctb] (ORCID: <https://orcid.org/0000-0003-2392-6140>), Michael Chirico [ctb] (ORCID: <https://orcid.org/0000-0003-0787-087X>), Edzer Pebesma [ctb] (ORCID: <https://orcid.org/0000-0001-8049-7069>), Barry Rowlingson [ctb] (ORCID: <https://orcid.org/0000-0002-8586-6625>)"
 repository = "CRAN"
 
 [renv.packages.textshaping]
@@ -5066,7 +5223,7 @@ repository = "CRAN"
 
 [renv.packages.tinytex]
 package = "tinytex"
-version = "0.61"
+version = "0.62"
 source = "Repository"
 type = "Package"
 title = "Helper Functions to Install and Maintain TeX Live, and Compile LaTeX Documents"
@@ -5121,7 +5278,7 @@ repository = "CRAN"
 
 [renv.packages.units]
 package = "units"
-version = "1.0-1"
+version = "1.1-1"
 source = "Repository"
 title = "Measurement Units for R Vectors"
 "authors@r" = "c(person(\"Edzer\", \"Pebesma\", role = c(\"aut\", \"cre\"), email = \"edzer.pebesma@uni-muenster.de\", comment = c(ORCID = \"0000-0001-8049-7069\")), person(\"Thomas\", \"Mailund\", role = \"aut\", email = \"mailund@birc.au.dk\"), person(\"Tomasz\", \"Kalinowski\", role = \"aut\"), person(\"James\", \"Hiebert\", role = \"ctb\"), person(\"Iñaki\", \"Ucar\", role = \"aut\", email = \"iucar@fedoraproject.org\", comment = c(ORCID = \"0000-0001-6403-5550\")), person(\"Thomas Lin\", \"Pedersen\", role = \"ctb\") )"
@@ -5155,9 +5312,9 @@ system_requirements = "udunits-2"
 license = "GPL-2"
 url = "https://r-quantities.github.io/units/, https://github.com/r-quantities/units"
 bug_reports = "https://github.com/r-quantities/units/issues"
-roxygen_note = "7.3.3"
 encoding = "UTF-8"
 "config/testthat/edition" = "3"
+"config/roxygen2/version" = "8.1.2"
 needs_compilation = "yes"
 author = "Edzer Pebesma [aut, cre] (ORCID: <https://orcid.org/0000-0001-8049-7069>), Thomas Mailund [aut], Tomasz Kalinowski [aut], James Hiebert [ctb], Iñaki Ucar [aut] (ORCID: <https://orcid.org/0000-0001-6403-5550>), Thomas Lin Pedersen [ctb]"
 maintainer = "Edzer Pebesma <edzer.pebesma@uni-muenster.de>"
@@ -5214,7 +5371,7 @@ repository = "CRAN"
 
 [renv.packages.vctrs]
 package = "vctrs"
-version = "0.7.3"
+version = "0.7.4"
 source = "Repository"
 title = "Vector Helpers"
 "authors@r" = "c( person(\"Hadley\", \"Wickham\", , \"hadley@posit.co\", role = \"aut\"), person(\"Lionel\", \"Henry\", , \"lionel@posit.co\", role = \"aut\"), person(\"Davis\", \"Vaughan\", , \"davis@posit.co\", role = c(\"aut\", \"cre\")), person(\"data.table team\", role = \"cph\", comment = \"Radix sort based on data.table's forder() and their contribution to R's order()\"), person(\"Posit Software, PBC\", role = c(\"cph\", \"fnd\")) )"
@@ -5229,7 +5386,7 @@ imports = [
     "cli (>= 3.4.0)",
     "glue",
     "lifecycle (>= 1.0.3)",
-    "rlang (>= 1.1.7)",
+    "rlang (>= 1.3.0)",
 ]
 suggests = [
     "bit64",
@@ -5251,12 +5408,12 @@ suggests = [
 vignette_builder = "knitr"
 "config/build/compilation-database" = "true"
 "config/needs/website" = "tidyverse/tidytemplate"
+"config/roxygen2/version" = "8.1.1"
 "config/testthat/edition" = "3"
 "config/testthat/parallel" = "true"
 encoding = "UTF-8"
 keep_source = "true"
 language = "en-GB"
-roxygen_note = "7.3.3"
 needs_compilation = "yes"
 author = "Hadley Wickham [aut], Lionel Henry [aut], Davis Vaughan [aut, cre], data.table team [cph] (Radix sort based on data.table's forder() and their contribution to R's order()), Posit Software, PBC [cph, fnd]"
 maintainer = "Davis Vaughan <davis@posit.co>"
@@ -5431,7 +5588,7 @@ repository = "CRAN"
 
 [renv.packages.xfun]
 package = "xfun"
-version = "0.61"
+version = "0.64"
 source = "Repository"
 type = "Package"
 title = "Supporting Functions for Packages Maintained by 'Yihui Xie'"
@@ -5440,13 +5597,8 @@ description = "Miscellaneous functions commonly used in other packages maintaine
 depends = [
     "R (>= 3.2.0)",
 ]
-imports = [
-    "grDevices",
-    "stats",
-    "tools",
-]
 suggests = [
-    "testit",
+    "testit (>= 1.3)",
     "parallel",
     "codetools",
     "methods",
@@ -5454,7 +5606,6 @@ suggests = [
     "tinytex (>= 0.30)",
     "mime",
     "litedown (>= 0.6)",
-    "commonmark",
     "knitr (>= 1.50)",
     "remotes",
     "pak",
@@ -5470,8 +5621,7 @@ license = "MIT + file LICENSE"
 url = "https://github.com/yihui/xfun"
 bug_reports = "https://github.com/yihui/xfun/issues"
 encoding = "UTF-8"
-vignette_builder = "litedown"
-"config/roxygen2/version" = "8.1.0"
+"config/roxygen2/version" = "8.1.2"
 needs_compilation = "yes"
 author = "Yihui Xie [aut, cre, cph] (ORCID: <https://orcid.org/0000-0003-0645-5666>, URL: https://yihui.org), Wush Wu [ctb], Daijiang Li [ctb], Xianying Tan [ctb], Salim Brüggemann [ctb] (ORCID: <https://orcid.org/0000-0002-5329-5987>), Christophe Dervieux [ctb]"
 maintainer = "Yihui Xie <xie@yihui.name>"
