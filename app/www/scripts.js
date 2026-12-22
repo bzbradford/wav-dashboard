@@ -63,6 +63,17 @@ function labelMapControls(root) {
   });
 }
 
+// DataTables with scrollX: tabbing through the sortable column headers scrolls
+// the header row into view but not the table body, so the columns no longer
+// line up under their headers. Keep the body in step (WCAG 2.4.7 / 1.3.2).
+$(document).on('focusin', '.dataTables_scrollHead th', function () {
+  var head = $(this).closest('.dataTables_scrollHead')[0];
+  var body = $(head).siblings('.dataTables_scrollBody')[0];
+  requestAnimationFrame(function () {
+    if (body) body.scrollLeft = head.scrollLeft;
+  });
+});
+
 // Selectize sets autocomplete="new-password" on its search input to stop the
 // browser's autofill, but password managers (Bitwarden etc.) then treat every
 // dropdown as a new-password field and offer to generate one. Set it to "off"

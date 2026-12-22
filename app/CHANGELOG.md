@@ -13,6 +13,7 @@
 - Macroinvertebrates found are shown with a green check, and ones not found with a dash (blank means no macroinvertebrate sampling that visit). In the "Rows" view they sort found, then not found, then blank
 - CSV downloads open in Excel with the right characters (°C, µS/cm) and show date-times in Wisconsin time
 - Remove the extra scrollbar above the data tables
+- Keyboard fixes: the "Column definitions" list can be scrolled with the keyboard, and tabbing through the column headers of a wide table now scrolls the table with them
 - The station ID above the baseline data table links to the station on SWIMS
 - The station sequence number is no longer shown on the Station Details and Station Lists tabs or in map popups (it's still in the station list downloads)
 - Column names, units and descriptions for the baseline data are kept in `baseline_columns.csv`. setup.R stops with a list of problems if it doesn't match the data, so a new SWIMS column can't appear or disappear unnoticed

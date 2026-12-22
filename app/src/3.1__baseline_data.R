@@ -116,8 +116,13 @@ baseline_glossary <- function(cols = baseline_cols) {
       )
     })
 
+  # a scrolling region, so it has to take keyboard focus (to scroll with the
+  # arrow keys) and needs a name
   div(
     style = "overflow: auto; max-height: 500px;",
+    tabindex = "0",
+    role = "region",
+    `aria-label` = "Column definitions",
     tags$table(
       class = "table table-sm glossary-tbl",
       tags$thead(tags$tr(
