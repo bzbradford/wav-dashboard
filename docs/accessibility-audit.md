@@ -91,6 +91,18 @@ Status: ✅ fixed · ⚠️ partially fixed / mitigated · ⏳ open
 | W26 | 4.1.2 | The bookmark toggle state was conveyed only by a gold background. | Added `aria-pressed`. | ✅ |
 | W27 | 3.3.2 | The thermistor help text said to use the plotly camera icon, but the modebar is disabled. | Text now points to the "Download plot" button. Also fixed the typo "because exposed". | ✅ |
 
+### Baseline data table redesign (December 2026)
+
+The baseline table on the Baseline Data tab was rebuilt after the audit (section headings, source icons, validation badges, a "Data validation" panel). These are the accessibility choices made in the code. They haven't been checked with axe, a keyboard pass or a screen reader yet (see L7).
+
+| # | WCAG | Design | Status |
+|---|---|---|---|
+| W28 | 1.3.1 | Sections are real table structure. In the "Columns" view (one row per parameter) each section is a RowGroup row, a `<th scope="row" colspan>`. In the "Rows" view (one row per visit) sections are a first header row of `<th colspan>` cells above the column labels. | ⏳ not verified |
+| W29 | 1.1.1, 1.3.1 | Icons carry text: the source icons (volunteer, SWIMS, dashboard) and the macroinvertebrate check or dash are `aria-hidden` with the same words as visually hidden text ("Found", "Not found"). | ⏳ not verified |
+| W30 | 1.4.1, 1.4.11 | Validation badges aren't color only: "!" means changed or removed and "?" means unusual or incomplete. Badge glyph and border contrast: `#a14800` on `#fde3c8` is 4.9:1, `#7a5c00` on `#fff3c4` is 5.6:1. | ✅ (contrast computed) |
+| W31 | 1.3.1, 2.1.1 | Badge notes are in the hover text (`title`) on the badge, which is mouse only. Screen readers get the note as visually hidden text after the badge ("(note: …)"). Keyboard users get the same notes as text in the "Data validation (n issues)" accordion panel below the table, with links to each fieldwork on SWIMS. | ⚠️ (equivalent alternative) |
+| W32 | 1.3.1, 2.1.1 | Column descriptions are hover text on the column labels, which is mouse only. The same descriptions are listed as text in the "Column definitions" accordion panel. | ⚠️ (equivalent alternative) |
+
 ### Known limitations / open items (web)
 
 | # | Item | Notes |
@@ -101,6 +113,7 @@ Status: ✅ fixed · ⚠️ partially fixed / mitigated · ⏳ open
 | L4 | ⏳ Manual screen-reader pass. | Semantics were verified in the DOM. A full pass with NVDA + Chrome and VoiceOver + Safari is still recommended before sign-off. |
 | L5 | ⏳ 200% zoom / text-spacing pass. | No fixed-height text containers were found in code review. Still needs a visual check. |
 | L6 | ⏳ Google Analytics (`gtag`). | Not an accessibility issue, but check that the privacy notice requirements in campus policy are met. |
+| L7 | ⏳ Re-check the redesigned baseline table (W28–W32). | Run axe on both views and both accordion panels, tab through the table and panels, and check with a screen reader that section rows, badges and macroinvertebrate cells read sensibly. Also check whether the "Rows" view's section header cells need `scope="colgroup"`. |
 
 ---
 
@@ -218,3 +231,6 @@ The reports were first made accessible with LuaLaTeX tagging, which needed TeX L
 - Added the `WAV_PDF_TAGGING` env var kill switch and the `LaTeX setup:` diagnostic log line.
 - Hardened `report_fig()` to use `pdf()` when R lacks cairo support.
 - **Lesson:** anything the fallback depends on must be tested on the target server's TeX (or a minimal TinyTeX), not only on a machine that auto-installs packages.
+
+**2026-12-22 (baseline table redesign)**
+- Documented the redesigned baseline data table (W28–W32). Badge contrast was computed. Rendering was checked in headless Chrome, but axe, keyboard and screen-reader checks weren't run (L7).
