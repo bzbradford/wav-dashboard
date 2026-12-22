@@ -626,8 +626,14 @@ fieldset.plain-fieldset {
   margin-right: 0.35em;
 }
 
-.glossary-tbl th[scope="colgroup"] {
+/* plain tables from html_table(): group heading rows */
+.html-tbl th[scope="colgroup"] {
   background-color: rgba(0, 0, 0, 0.05);
+}
+
+/* validation notes: everything but the note stays on one line */
+.flag-tbl td:not(:last-child) {
+  white-space: nowrap;
 }
 
 /* macroinvertebrates found / not found (green is 5.1:1 on white) */

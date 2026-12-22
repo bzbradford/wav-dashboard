@@ -432,6 +432,50 @@ if (FALSE) {
 }
 
 
+#' Plain HTML table in a scrolling box, for reference tables that don't need
+#' DataTables' sorting or searching
+#' @param df one column per table column, named with the header text. Cells are
+#'   inserted as HTML, so escape plain text with `htmlEscape()` first
+#' @param label name of the table for screen readers
+#' @param group optional name of a column to show as heading rows instead of as
+#'   a column. Rows should already be sorted by it
+#' @param class extra CSS class for the table
+html_table <- function(df, label, group = NULL, class = NULL) {
+  cells <- df |>
+    select(-any_of(group)) |>
+    mutate(across(everything(), \(x) coalesce(as.character(x), "")))
+  rows <- cells |>
+    map(\(x) paste0("<td>", x, "</td>")) |>
+    pmap_chr(paste0)
+  rows <- sprintf("<tr>%s</tr>", rows)
+
+  if (!is.null(group)) {
+    g <- df[[group]]
+    heading <- sprintf(
+      "<tr><th colspan='%s' scope='colgroup'>%s</th></tr>",
+      ncol(cells),
+      g
+    )
+    rows <- paste0(if_else(g != lag(g, default = ""), heading, ""), rows)
+  }
+
+  # a scrolling region, so it has to take keyboard focus (to scroll with the
+  # arrow keys) and needs a name
+  div(
+    style = "overflow: auto; max-height: 500px;",
+    tabindex = "0",
+    role = "region",
+    `aria-label` = label,
+    tags$table(
+      class = "table table-sm html-tbl",
+      class = class,
+      tags$thead(tags$tr(map(names(cells), \(x) tags$th(scope = "col", x)))),
+      tags$tbody(HTML(rows))
+    )
+  )
+}
+
+
 # for baseline and nutrient data downloads
 format_for_dt <- function(df, transpose = FALSE, hide_empty = FALSE) {
   df <- df |> arrange(date)

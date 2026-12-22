@@ -99,41 +99,19 @@ flag_legend <- function() {
 
 # every column in the dictionary, including the ones only in the downloads
 baseline_glossary <- function(cols = baseline_cols) {
-  rows <- cols |>
-    mutate(label = if_else(show, label, paste(label, "(download only)"))) |>
-    split(~ factor(section, unique(section))) |>
-    imap(\(df, section) {
-      tagList(
-        tags$tr(tags$th(colspan = 4, scope = "colgroup", section)),
-        pmap(df, \(label, col, source, units, description, ...) {
-          tags$tr(
-            tags$td(HTML(source_icon(source))),
-            tags$td(label, br(), tags$code(col)),
-            tags$td(units),
-            tags$td(description)
-          )
-        })
-      )
-    })
-
-  # a scrolling region, so it has to take keyboard focus (to scroll with the
-  # arrow keys) and needs a name
-  div(
-    style = "overflow: auto; max-height: 500px;",
-    tabindex = "0",
-    role = "region",
-    `aria-label` = "Column definitions",
-    tags$table(
-      class = "table table-sm glossary-tbl",
-      tags$thead(tags$tr(
-        tags$th(scope = "col", "Source"),
-        tags$th(scope = "col", "Column (name in download)"),
-        tags$th(scope = "col", "Units"),
-        tags$th(scope = "col", "Description")
-      )),
-      tags$tbody(rows)
-    )
-  )
+  cols |>
+    mutate(
+      label = if_else(show, label, paste(label, "(download only)")),
+      across(c(section, label, col, units, description), htmlEscape)
+    ) |>
+    transmute(
+      section,
+      Source = source_icon(source),
+      `Column (name in download)` = str_glue("{label}<br><code>{col}</code>"),
+      Units = units,
+      Description = description
+    ) |>
+    html_table("Column definitions", group = "section")
 }
 
 #' Builds the baseline data table for one station: columns shown, ordered and
@@ -355,7 +333,7 @@ format_flag_table <- function(
   tbl <- tibble(
     Date = tbl$date,
     `Fieldwork number` = swims_fw_link(tbl$fieldwork_seq_no),
-    Parameter = coalesce(cols$label[tbl$i], tbl$col),
+    Parameter = htmlEscape(coalesce(cols$label[tbl$i], tbl$col)),
     Type = map_chr(tbl$changed, \(changed) {
       span(
         class = "flag",
@@ -367,27 +345,17 @@ format_flag_table <- function(
     Note = htmlEscape(tbl$msg)
   )
 
-  datatable(
-    tbl,
-    rownames = FALSE,
-    selection = "none",
-    escape = FALSE,
-    options = list(
-      paging = FALSE,
-      searching = FALSE,
-      scrollX = TRUE,
-      scrollCollapse = TRUE,
-      order = list(),
-      columnDefs = list(list(className = "dt-nowrap", targets = 0:3))
-    )
-  )
+  if (nrow(tbl) == 0) {
+    return(p("No validation notes for the data shown."))
+  }
+  html_table(tbl, "Data validation notes", class = "flag-tbl")
 }
 
 if (FALSE) {
   df <- baseline_data |> filter(station_id == 10040926, year == 2024)
   format_baseline_table(df)
   format_baseline_table(df, transpose = FALSE)
-  format_flag_table(df)
+  format_flag_table(df) |> htmltools::html_print()
   baseline_glossary() |> htmltools::html_print()
 }
 
@@ -829,26 +797,29 @@ baselineDataServer <- function(main_rv) {
               )
             )
           ),
+          accordion(
+            id = ns("validation"),
+            open = FALSE,
+            accordion_panel(
+              title = "Data validation",
+              value = "validation",
+              flag_legend(),
+              uiOutput(ns("flags_ui"))
+            )
+          ),
           p(
             downloadButton(ns("dl_cur_data"), "Download this data"),
             downloadButton(ns("dl_all_baseline"), "Download all baseline data"),
           ),
           dataTableOutput(ns("dt")),
           accordion(
-            id = ns("baseline_dt_extra"),
-            accordion_panel(
-              title = "Data validation",
-              value = "validation",
-              flag_legend(),
-              dataTableOutput(ns("flags_dt"))
-            ),
+            open = FALSE,
             accordion_panel(
               title = "Column definitions",
               value = "columns",
               baseline_table_legend(),
               baseline_glossary()
-            ),
-            open = FALSE
+            )
           )
         )
       })
@@ -917,7 +888,7 @@ baselineDataServer <- function(main_rv) {
         n <- nrow(flags)
 
         accordion_panel_update(
-          id = "baseline_dt_extra",
+          id = "validation",
           target = "validation",
           title = sprintf(
             "Data validation: %s issue%s",
@@ -927,10 +898,9 @@ baselineDataServer <- function(main_rv) {
         )
       })
 
-      output$flags_dt <- renderDataTable(
-        format_flag_table(stn_dl_data(), stn_flags()),
-        server = FALSE
-      )
+      output$flags_ui <- renderUI({
+        format_flag_table(stn_dl_data(), stn_flags())
+      })
 
       # Download handlers -----------------------------------------------------#
 
