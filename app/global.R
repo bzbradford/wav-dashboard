@@ -182,6 +182,17 @@ rnd_stn <- function(df) {
 }
 
 
+## write_download_csv() ----
+# CSV for the download buttons. write_excel_csv() adds a byte order mark so
+# Excel reads it as UTF-8 (°C, µS/cm), and writes date-times without a time
+# zone, so convert them to Wisconsin time first
+write_download_csv <- function(df, file) {
+  df |>
+    mutate(across(where(is.POSIXct), \(x) with_tz(x, "America/Chicago"))) |>
+    write_excel_csv(file, na = "")
+}
+
+
 ## SWIMS link builders ----
 
 swims_fw_link <- function(seq_no, link_text = seq_no) {
@@ -463,28 +474,6 @@ if (FALSE) {
     format_for_dt() |>
     print(n = 50)
 }
-
-# used before formatting for display
-merge_unit_cols <- function(df, units_suffix = "_units") {
-  units_cols <- names(df)[grepl(paste0(units_suffix, "$"), names(df))]
-  data_cols <- sub(paste0(units_suffix, "$"), "", units_cols)
-
-  valid_pairs <- data_cols %in% names(df)
-  units_cols <- units_cols[valid_pairs]
-  data_cols <- data_cols[valid_pairs]
-
-  for (i in seq_along(data_cols)) {
-    df[[data_cols[i]]] <- paste(df[[data_cols[i]]], df[[units_cols[i]]])
-    df[[data_cols[i]]][df[[data_cols[i]]] == "NA NA"] <- NA_character_
-  }
-
-  df[, !(names(df) %in% units_cols), drop = FALSE]
-}
-
-# baseline_data |>
-#   rnd_stn() |>
-#   merge_unit_cols() |>
-#   format_for_dt() |> view()
 
 # data structure for plotly background annotation rectangles
 PlotAnnotOpts <- function(

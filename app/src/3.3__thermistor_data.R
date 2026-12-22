@@ -469,7 +469,7 @@ thermistorDataServer <- function(main_rv) {
           )
         },
         content = function(file) {
-          write_csv(daily_data(), file, na = "")
+          write_download_csv(daily_data(), file)
         }
       )
 
@@ -483,7 +483,7 @@ thermistorDataServer <- function(main_rv) {
           )
         },
         function(file) {
-          write_csv(selected_data(), file, na = "")
+          write_download_csv(selected_data(), file)
         }
       )
     }

@@ -1,0 +1,92 @@
+col,label,section,source,show,units,description
+fieldwork_seq_no,Fieldwork number,Fieldwork,swims,,,The SWIMS fieldwork sequence number for this station visit. Links to the fieldwork record on SWIMS.
+date,Date,Fieldwork,volunteer,,,Date of the station visit.
+time,Start time,Fieldwork,volunteer,,,"Start time of the visit. Blank when no time was recorded (SWIMS shows 12:00 AM), and changed to PM when an afternoon visit was entered as AM."
+group_desc,Monitoring group,Fieldwork,volunteer,,,The volunteer monitoring group the visit was submitted under.
+datetime,Date and time,Fieldwork,volunteer,FALSE,,"Date and start time of the visit, in Central time. The time is midnight when it wasn't recorded."
+year,Year,Fieldwork,dashboard,FALSE,,"Year of the visit, from the date."
+month,Month,Fieldwork,dashboard,FALSE,,"Month of the visit (1-12), from the date."
+day,Day,Fieldwork,dashboard,FALSE,,"Day of the month of the visit, from the date."
+yday,Day of year,Fieldwork,dashboard,FALSE,,"Day of the year of the visit (1-366), from the date."
+group_seq_no,Group number,Fieldwork,swims,FALSE,,The SWIMS sequence number of the monitoring group.
+station_id,Station ID,Fieldwork,station,FALSE,,The DNR station ID.
+weather_conditions,Weather,Baseline,volunteer,,,Weather at the time of the visit.
+weather_last_2_days,Weather in last 2 days,Baseline,volunteer,,,Weather in the two days before the visit.
+current_stream_condition,Stream condition,Baseline,volunteer,,,"Stream condition at the time of the visit, such as normal, flooding, dry or frozen."
+air_temp,Air temperature,Baseline,volunteer,,°C,Air temperature. Values that look like they were entered in °F are converted to °C.
+water_temp,Water temperature,Baseline,volunteer,,°C,Water temperature. Values that look like they were entered in °F are converted to °C.
+d_o,Dissolved oxygen,Baseline,volunteer,,mg/L,Dissolved oxygen concentration.
+d_o_saturation,DO saturation,Baseline,volunteer,,%,"Dissolved oxygen as a percent of the amount the water can hold at its temperature, usually read from a saturation chart."
+transparency_tube_length,Transparency tube length,Baseline,volunteer,,cm,Length of the transparency tube used. A reading equal to the tube length means the bottom was visible.
+transparency_rep1,Transparency trial 1,Baseline,volunteer,,cm,First transparency tube reading. Text like '>120' or 'clear' is read as the tube length.
+transparency_rep2,Transparency trial 2,Baseline,volunteer,,cm,Second transparency tube reading. Text like '>120' or 'clear' is read as the tube length.
+transparency,Transparency,Baseline,dashboard,,cm,"Calculated by the dashboard as the average of the transparency trials, or the one trial when only one was entered. Uses the SWIMS average when neither trial is a number."
+ph,pH,Baseline,volunteer,,,pH of the water.
+specific_cond,Conductivity,Baseline,volunteer,,µS/cm,Specific conductance (conductivity corrected to 25 °C). Values entered in mS/cm are converted to µS/cm.
+flow_method_used,Streamflow method,Streamflow,volunteer,,,"Method used to measure streamflow, usually the WAV float method."
+stream_width,Stream width,Streamflow,volunteer,,ft,Width of the stream at the transect where depths were measured.
+average_stream_depth,Average stream depth,Streamflow,swims,,ft,Calculated by SWIMS from the depths measured across the stream (not included in the dashboard data).
+cross_sectional_area,Cross-sectional area,Streamflow,swims,,sq ft,Calculated by SWIMS from the stream width and average depth.
+length_assessed,Length assessed,Streamflow,volunteer,,ft,Length of the stream section the float traveled.
+average_surface_velocity,Average surface velocity,Streamflow,swims,,ft/s,Calculated by SWIMS from the length assessed and the float times (not included in the dashboard data).
+velocity_correction_factor,Velocity correction factor,Streamflow,volunteer,,,"Factor that converts surface velocity to average velocity: 0.8 for a rocky or rough bottom, 0.9 for a smooth or muddy one."
+corrected_surface_velocity,Corrected surface velocity,Streamflow,swims,,ft/s,Calculated by SWIMS from the average surface velocity times the velocity correction factor.
+calculated_streamflow,Streamflow (uncorrected),Streamflow,swims,,cfs,"Calculated by SWIMS from the cross-sectional area times the average surface velocity, without the correction factor."
+corrected_streamflow,Streamflow (corrected),Streamflow,swims,,cfs,Calculated by SWIMS from the cross-sectional area times the corrected surface velocity.
+entered_streamflow,Streamflow (entered),Streamflow,volunteer,,cfs,"Streamflow entered directly, for example when it was measured with a flow meter."
+streamflow,Streamflow,Streamflow,dashboard,,cfs,"Streamflow used by the dashboard: the entered streamflow if there is one, otherwise the corrected streamflow calculated by SWIMS."
+Stonefly Larva,Stonefly larva,Macroinvertebrates,volunteer,,,Group 1 (sensitive to pollution). Checked if found.
+Dobsonfly Larva,Dobsonfly larva,Macroinvertebrates,volunteer,,,Group 1 (sensitive to pollution). Checked if found.
+Alderfly Larva,Alderfly larva,Macroinvertebrates,volunteer,,,Group 1 (sensitive to pollution). Checked if found.
+Water Snipe Fly Larva,Water snipe fly larva,Macroinvertebrates,volunteer,,,Group 1 (sensitive to pollution). Checked if found.
+Caddisfly Larva,Caddisfly larva,Macroinvertebrates,volunteer,,,Group 2 (semi-sensitive to pollution). Checked if found.
+Dragonfly Larva,Dragonfly larva,Macroinvertebrates,volunteer,,,Group 2 (semi-sensitive to pollution). Checked if found.
+Water Penny Larva,Water penny larva,Macroinvertebrates,volunteer,,,Group 2 (semi-sensitive to pollution). Checked if found.
+Crayfish,Crayfish,Macroinvertebrates,volunteer,,,Group 2 (semi-sensitive to pollution). Checked if found.
+Crane Fly Larva,Crane fly larva,Macroinvertebrates,volunteer,,,Group 2 (semi-sensitive to pollution). Checked if found.
+Mussel / Fingernail clam,Mussel / fingernail clam,Macroinvertebrates,volunteer,,,Group 2 (semi-sensitive to pollution). Checked if found.
+Mayfly Larva,Mayfly larva,Macroinvertebrates,volunteer,,,Group 2 (semi-sensitive to pollution). Checked if found.
+Damselfly Larva,Damselfly larva,Macroinvertebrates,volunteer,,,Group 2 (semi-sensitive to pollution). Checked if found.
+Riffle Beetle,Riffle beetle,Macroinvertebrates,volunteer,,,Group 2 (semi-sensitive to pollution). Checked if found.
+Black Fly Larva,Black fly larva,Macroinvertebrates,volunteer,,,Group 3 (semi-tolerant of pollution). Checked if found.
+Non-red Midge Larva,Non-red midge larva,Macroinvertebrates,volunteer,,,Group 3 (semi-tolerant of pollution). Checked if found.
+Snail (right side opening),Snail (right side opening),Macroinvertebrates,volunteer,,,Group 3 (semi-tolerant of pollution). Checked if found.
+Amphipod or Scud,Amphipod or scud,Macroinvertebrates,volunteer,,,Group 3 (semi-tolerant of pollution). Checked if found.
+Snail (left side opening),Snail (left side opening),Macroinvertebrates,volunteer,,,Group 4 (tolerant of pollution). Checked if found.
+Isopod or Aquatic Sowbug,Isopod or aquatic sowbug,Macroinvertebrates,volunteer,,,Group 4 (tolerant of pollution). Checked if found.
+Bloodworm Midge Larva (red),Bloodworm midge larva (red),Macroinvertebrates,volunteer,,,Group 4 (tolerant of pollution). Checked if found.
+Leech,Leech,Macroinvertebrates,volunteer,,,Group 4 (tolerant of pollution). Checked if found.
+Tubifex Worm,Tubifex worm,Macroinvertebrates,volunteer,,,Group 4 (tolerant of pollution). Checked if found.
+Rusty crayfish suspect?,Rusty crayfish (suspected),Macroinvertebrates,volunteer,,,Suspected invasive species. Checked if a possible rusty crayfish was found.
+Asian clam suspect?,Asian clam (suspected),Macroinvertebrates,volunteer,,,Suspected invasive species. Checked if a possible Asian clam was found.
+NZ musdnail suspect?,New Zealand mudsnail (suspected),Macroinvertebrates,volunteer,,,Suspected invasive species. Checked if a possible New Zealand mudsnail was found.
+biotic_index_group_1_animals,Group 1 kinds found,Macroinvertebrates,swims,,,"Calculated by SWIMS: the number of Group 1 (sensitive) kinds checked. Counts kinds present, not animals."
+biotic_index_group_2_animals,Group 2 kinds found,Macroinvertebrates,swims,,,"Calculated by SWIMS: the number of Group 2 (semi-sensitive) kinds checked. Counts kinds present, not animals."
+biotic_index_group_3_animals,Group 3 kinds found,Macroinvertebrates,swims,,,"Calculated by SWIMS: the number of Group 3 (semi-tolerant) kinds checked. Counts kinds present, not animals."
+biotic_index_group_4_animals,Group 4 kinds found,Macroinvertebrates,swims,,,"Calculated by SWIMS: the number of Group 4 (tolerant) kinds checked. Counts kinds present, not animals."
+biotic_index_total_animals,Total kinds found,Macroinvertebrates,swims,,,Calculated by SWIMS: the total number of kinds found in groups 1 to 4.
+biotic_index_score,Biotic index score,Macroinvertebrates,swims,,,"Calculated by SWIMS from the kinds found in each group, weighting sensitive kinds more. Ranges from 1 (poor) to 4 (excellent)."
+fieldwork_comment,Fieldwork comment,Comments,volunteer,,,Comments entered with the fieldwork.
+additional_comments,Additional comments,Comments,volunteer,,,Additional comments entered with the baseline measurements.
+calc_do_sat,Calculated DO saturation,Data validation,dashboard,,%,"Calculated by the dashboard from the dissolved oxygen, water temperature and station elevation (APHA equation). Used to check the DO saturation that was entered."
+calc_do_sat_diff,DO saturation difference,Data validation,dashboard,,%,"Entered DO saturation minus the calculated DO saturation. A large difference (more than 20 points) suggests a mistake in the DO, saturation or temperature."
+data_validation,Data validation,Data validation,dashboard,,,"Notes from the dashboard's automatic checks: values outside the expected range, values that were corrected, and impossible values that were removed. 'OK' if there were no problems."
+station_name,Station name,Station,station,FALSE,,Name of the monitoring station.
+latitude,Latitude,Station,station,FALSE,,Station latitude (decimal degrees).
+longitude,Longitude,Station,station,FALSE,,Station longitude (decimal degrees).
+station_seq_no,Station sequence number,Station,station,FALSE,,"The SWIMS sequence number of the station, used in SWIMS links."
+wbic,WBIC,Station,station,FALSE,,DNR waterbody identification code.
+waterbody,Waterbody,Station,station,FALSE,,Name of the waterbody.
+station_type,Station type,Station,station,FALSE,,"DNR station type, such as river/stream."
+county_name,County,Station,station,FALSE,,County the station is in.
+dnr_region,DNR region,Station,station,FALSE,,DNR region the station is in.
+huc12,HUC12,Station,station,FALSE,,12-digit hydrologic unit code (subwatershed).
+sub_watershed,Subwatershed,Station,station,FALSE,,Name of the HUC12 subwatershed.
+huc10,HUC10,Station,station,FALSE,,10-digit hydrologic unit code (watershed).
+watershed,Watershed,Station,station,FALSE,,Name of the HUC10 watershed.
+dnr_watershed_name,DNR watershed,Station,station,FALSE,,Name of the DNR watershed.
+dnr_watershed_code,DNR watershed code,Station,station,FALSE,,DNR watershed code.
+huc8,HUC8,Station,station,FALSE,,8-digit hydrologic unit code (subbasin).
+sub_basin,Subbasin,Station,station,FALSE,,Name of the HUC8 subbasin.
+major_basin,Major basin,Station,station,FALSE,,Name of the major (HUC6) basin.
+elevation_ft,Elevation (ft),Station,station,FALSE,,Station elevation in feet. Used for the calculated DO saturation.

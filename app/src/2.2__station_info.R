@@ -43,7 +43,7 @@ stationInfoServer <- function(main_rv) {
       # Station details table
       output$details_tbl <- renderTable({
         cur_stn() |>
-          select(station_id:geometry) |>
+          select(station_id:geometry, -station_seq_no) |>
           st_set_geometry(NULL) |>
           mutate(across(everything(), as.character)) |>
           clean_names(
@@ -59,17 +59,10 @@ stationInfoServer <- function(main_rv) {
       })
 
       output$swims_link <- renderUI({
-        stn <- cur_stn()
-        seq_no <- stn$station_seq_no
-        id <- stn$station_id
-        span(
-          sprintf(
-            "On SWIMS, this station is linked to by its sequence number (%s), not its ID (%s).",
-            seq_no,
-            id
-          ),
-          HTML(swims_stn_link(seq_no, "View this station on SWIMS."))
-        )
+        HTML(swims_stn_link(
+          cur_stn()$station_seq_no,
+          "View this station on SWIMS"
+        ))
       })
 
       # Station data coverage table

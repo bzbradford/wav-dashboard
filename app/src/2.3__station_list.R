@@ -82,6 +82,7 @@ stationListServer <- function(main_rv) {
           ) |>
           mutate(across(c(latitude, longitude), ~ round(.x, 6))) |>
           mutate(station_id = swims_stn_link(station_seq_no, station_id)) |>
+          select(-station_seq_no) |>
           clean_names(
             case = "title",
             abbreviations = c("ID", "DNR", "WBIC", "HUC")
@@ -106,7 +107,11 @@ stationListServer <- function(main_rv) {
           pageLength = 20,
           fixedColumns = list(leftColumns = 1),
           columnDefs = list(list(
-            targets = 3:24,
+            # truncate long text, except in the button, ID and name columns
+            targets = setdiff(
+              names(isolate(dt_data())),
+              c("Action", "Station ID", "Station Name")
+            ),
             render = JS(
               "
               function(data, type, row, meta) {
@@ -159,7 +164,7 @@ stationListServer <- function(main_rv) {
       output$dl_csv <- downloadHandler(
         paste0(filename(), ".csv"),
         function(file) {
-          write_csv(cur_stns(), file)
+          write_download_csv(cur_stns(), file)
         }
       )
 

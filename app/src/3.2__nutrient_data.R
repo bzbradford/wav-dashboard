@@ -279,8 +279,7 @@ nutrientDataServer <- function(main_rv) {
                 scrollX = TRUE,
                 scrollCollapse = TRUE,
                 fixedColumns = list(leftColumns = 1)
-              ),
-              callback = JS("addTopScroll(table);")
+              )
             )
         },
         server = FALSE
@@ -298,7 +297,7 @@ nutrientDataServer <- function(main_rv) {
           )
         },
         content = function(file) {
-          write_csv(stn_dl_data(), file, na = "")
+          write_download_csv(stn_dl_data(), file)
         }
       )
 
@@ -306,7 +305,7 @@ nutrientDataServer <- function(main_rv) {
       output$dl_all_data <- downloadHandler(
         "WAV Phosphorus Data.csv",
         function(file) {
-          write_csv(nutrient_data, file, na = "")
+          write_download_csv(nutrient_data, file)
         }
       )
     }

@@ -38,6 +38,71 @@ create_popups <- function(df) {
 }
 
 
+# Reads the column dictionary for the baseline data, fills defaults, and checks
+# it against `data`. Stops with every problem listed at once
+read_col_dict <- function(path, data) {
+  sections <- c(
+    "Fieldwork",
+    "Baseline",
+    "Streamflow",
+    "Macroinvertebrates",
+    "Comments",
+    "Data validation",
+    "Station"
+  )
+  sources <- c("volunteer", "swims", "dashboard", "station")
+
+  dict <- read_csv(path, col_types = cols(.default = col_character())) |>
+    mutate(
+      label = coalesce(label, str_to_sentence(str_replace_all(col, "_", " "))),
+      show = as.logical(coalesce(show, "TRUE")),
+      units = coalesce(units, ""),
+      description = coalesce(description, "")
+    )
+
+  data_cols <- str_subset(names(data), "_units$", negate = TRUE)
+  bad <- function(x) paste(unique(x), collapse = ", ")
+  problems <- c(
+    if (anyNA(dict$col)) "blank `col`",
+    if (anyDuplicated(dict$col)) {
+      paste("duplicated `col`:", bad(dict$col[duplicated(dict$col)]))
+    },
+    if (!all(dict$section %in% sections)) {
+      paste("unknown `section`:", bad(setdiff(dict$section, sections)))
+    },
+    if (!all(dict$source %in% sources)) {
+      paste("unknown `source`:", bad(setdiff(dict$source, sources)))
+    },
+    if (anyNA(dict$show)) "`show` must be TRUE, FALSE or blank",
+    if (length(setdiff(dict$col, data_cols)) > 0) {
+      paste("not in the data:", bad(setdiff(dict$col, data_cols)))
+    },
+    if (length(setdiff(data_cols, dict$col)) > 0) {
+      paste("missing from the dictionary:", bad(setdiff(data_cols, dict$col)))
+    }
+  )
+
+  if (length(problems) > 0) {
+    stop(
+      "Problems in ",
+      path,
+      ":\n",
+      paste("-", problems, collapse = "\n"),
+      call. = FALSE
+    )
+  }
+
+  dict
+}
+
+if (FALSE) {
+  read_col_dict("baseline_columns.csv", baseline_data)
+  read_col_dict(
+    "baseline_columns.csv",
+    mutate(baseline_data, new_col = 1, date = NULL)
+  )
+}
+
 get_coverage <- function(df) {
   years <- df |>
     distinct(station_id, year) |>
@@ -80,8 +145,8 @@ data_dir <- function(f) {
   file.path("../data", f)
 }
 
-load_csv <- function(fname) {
-  df <- read_csv(data_dir(fname), show_col_types = FALSE)
+load_csv <- function(fname, ...) {
+  df <- read_csv(data_dir(fname), show_col_types = FALSE, ...)
   if ("date" %in% names(df)) {
     df <- filter(df, date <= MAX_DATE)
   }
@@ -195,29 +260,28 @@ add_units <- function(.data, col, units) {
   )
 }
 
-baseline_data <- load_csv("baseline_data.csv") |>
+baseline_data <- load_csv(
+  "baseline_data.csv",
+  col_types = cols(time = col_character())
+) |>
   arrange(station_id, date) |>
   mutate(datetime = with_tz(datetime, tzone = "America/Chicago")) |>
-  rename(fieldwork_seq_no = fsn) |>
-  add_units("water_temp", "°C") |>
-  add_units("air_temp", "°C") |>
-  add_units("d_o", "mg/L") |>
-  add_units("d_o_saturation", "%") |>
-  add_units("calc_do_sat", "%") |>
-  add_units("calc_do_sat_diff", "%") |>
-  add_units("transparency", "cm") |>
-  add_units("transparency_tube_length", "cm") |>
-  add_units("specific_cond", "μS/cm") |>
-  add_units("stream_width", "ft") |>
-  add_units("average_stream_depth", "ft") |>
-  add_units("cross_sectional_area", "sq ft") |>
-  add_units("length_assessed", "ft") |>
-  add_units("average_surface_velocity", "ft/s") |>
-  add_units("corrected_surface_velocity", "ft/s") |>
-  add_units("calculated_streamflow", "cfs") |>
-  add_units("corrected_streamflow", "cfs") |>
-  add_units("entered_streamflow", "cfs") |>
-  add_units("streamflow", "cfs")
+  rename(fieldwork_seq_no = fsn)
+
+# column order, labels, units and descriptions for the app's table and downloads
+baseline_cols <- read_col_dict("baseline_columns.csv", baseline_data)
+baseline_data <- select(baseline_data, all_of(baseline_cols$col))
+for (i in which(baseline_cols$units != "")) {
+  baseline_data <- add_units(
+    baseline_data,
+    baseline_cols$col[i],
+    baseline_cols$units[i]
+  )
+}
+
+# validation notes for single values, marked in the app's table
+baseline_flags <- load_csv("baseline_flags.csv") |>
+  rename(fieldwork_seq_no = fsn)
 
 baseline_coverage <- get_coverage(baseline_data)
 baseline_stn_years <- baseline_data |> distinct(station_id, year)
@@ -411,7 +475,15 @@ all_labels <- setNames(all_pts$label, as.character(all_pts$station_id))
 all_popups <- all_pts |>
   st_set_geometry(NULL) |>
   select(
-    -c(baseline_stn, therm_stn, nutrient_stn, data_year_list, label, map_label)
+    -c(
+      baseline_stn,
+      therm_stn,
+      nutrient_stn,
+      data_year_list,
+      label,
+      map_label,
+      station_seq_no
+    )
   ) |>
   clean_names(case = "title", abbreviations = c("ID", "DNR", "WBIC", "HUC")) |>
   create_popups() |>

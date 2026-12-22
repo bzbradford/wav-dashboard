@@ -1,5 +1,21 @@
 **Dec 2026**
 
+- Fix visit dates and times. SWIMS exports times without a time zone (and one hour late during daylight saving time), and they were being shifted 5-6 hours earlier, so about 800 visits (2.6%) showed up a day early. Start times now peak at 9-10 AM as expected
+- Add a start time check: SWIMS fills in AM when the hour is picked, so start times before 5 AM are changed to PM and noted in the data_validation column, times after 10 PM are flagged, and a 12:00 AM start (SWIMS's blank) is treated as not recorded. The baseline data now has a `time` column
+- Transparency is now the average of the two transparency trials, which are shown as their own columns. About 650 visits with only one trial now have a transparency value, text entries like ">120" or "clear" are read as the tube length, and averages from 2023 on are no longer rounded down to the nearest 0.5 cm
+- Remove the empty current_stream_conditions column
+- Redesign the baseline data table: columns follow the SWIMS form order (visit, baseline, streamflow, macroinvertebrates, comments, then data validation), with plain-language names and grouped under section headings. Station columns and other bookkeeping columns are left out of the table but kept in the CSV downloads, and columns with no data for the selected year are hidden
+- Icons show where each value comes from (entered by the volunteer, calculated by SWIMS, or calculated by the dashboard). Hover a column name for its description, or open "Column definitions" below the table for the full list, including the columns that are only in the downloads
+- Values with a validation note get a small round badge after the value, in both table views: an orange "!" when the value was changed or removed, a yellow "?" when it's unusual or incomplete. Hover the badge for the note. Parameters that are empty because of a note (like a streamflow SWIMS couldn't calculate) are kept so the note shows
+- A "Data validation (n issues)" panel below the table lists every validation note for the station and years shown, with links to the fieldwork on SWIMS
+- In the "Columns" view, section names stay in view when scrolling sideways and date headings don't wrap
+- In the "Rows" view, numbers sort as numbers, column names don't wrap, short values stay on one line and comment columns are wider, so rows are shorter
+- Macroinvertebrates found are shown with a green check, and ones not found with a dash (blank means no macroinvertebrate sampling that visit). In the "Rows" view they sort found, then not found, then blank
+- CSV downloads open in Excel with the right characters (°C, µS/cm) and show date-times in Wisconsin time
+- Remove the extra scrollbar above the data tables
+- The station ID above the baseline data table links to the station on SWIMS
+- The station sequence number is no longer shown on the Station Details and Station Lists tabs or in map popups (it's still in the station list downloads)
+- Column names, units and descriptions for the baseline data are kept in `baseline_columns.csv`. setup.R stops with a list of problems if it doesn't match the data, so a new SWIMS column can't appear or disappear unnoticed
 - Fix some issues with the station search bar. Now you can search for any station even if it isn't shown on the map, and a search with no results will stay open instead of kicking you out of the search bar. Also improved the recent station list by switching from DataTables to plain HTML.
 - The calculated DO saturation (calc_do_sat) and its difference from the reported saturation (calc_do_sat_diff) now sit next to DO saturation in the baseline data table, with units. The intermediate calc_do_sat_conc column was removed
 - Hovering a DO bar on the baseline chart shows the % saturation calculated from DO and water temperature when none was reported, and shows both reported and calculated values when they differ by more than 20 points. Reported values were often capped at 150%, the top of the saturation chart volunteers use

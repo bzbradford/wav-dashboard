@@ -619,3 +619,99 @@ fieldset.plain-fieldset {
 .nav-tabs .nav-link.active {
   color: var(--bs-body-color);
 }
+
+/* baseline data table: where each column comes from (gray is 4.7:1) */
+.source-icon {
+  color: #6c757d;
+  margin-right: 0.35em;
+}
+
+.glossary-tbl th[scope="colgroup"] {
+  background-color: rgba(0, 0, 0, 0.05);
+}
+
+/* macroinvertebrates found / not found (green is 5.1:1 on white) */
+.macro-found {
+  color: #1e7b34;
+  font-size: 1.2em;
+}
+
+.macro-absent {
+  color: #6c757d;
+  font-weight: bold;
+}
+
+/* section names with a line running across their columns */
+table.dataTable thead th.section-head {
+  padding-right: 1.5em;
+}
+
+table.dataTable thead th.section-head span {
+  display: flex;
+  align-items: center;
+  gap: 0.75em;
+}
+
+table.dataTable thead th.section-head span::after {
+  content: "";
+  flex: 1;
+  border-top: 1px solid #adb5bd;
+}
+
+/* one-row-per-parameter view: section rows span the whole table, so keep
+   their name in view when it scrolls sideways */
+table.dataTable tr.dtrg-group .group-name {
+  display: inline-block;
+  position: sticky;
+  left: 0.5em;
+}
+
+table.dataTable.param-rows thead th,
+table.dataTable thead tr.label-row th {
+  white-space: nowrap;
+}
+
+table.dataTable.visit-rows td.long-text {
+  min-width: 20em;
+}
+
+/* short values (dates, times, numbers, weather) stay on one line */
+table.dataTable.visit-rows td:not(.long-text) {
+  white-space: nowrap;
+}
+
+/* baseline table: values with a validation note (flag_cell()), followed by a
+   small round badge. The hover text and hidden text carry the note */
+.flag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+}
+
+.flag-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  flex: none;
+  border: 1px solid;
+  border-radius: 50%;
+  font-size: 1rem;
+}
+
+.flag-changed {
+  background-color: #fde3c8;
+  border-color: #a14800;
+  color: #a14800;
+}
+
+.flag-check {
+  background-color: #fff3c4;
+  border-color: #7a5c00;
+  color: #7a5c00;
+}
+/* baseline table, one row per parameter: parameter names */
+table.dataTable td.param-col {
+  font-weight: 600;
+}
