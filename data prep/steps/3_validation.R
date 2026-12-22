@@ -280,8 +280,14 @@ baseline_validation <- bind_rows(
 #
 # Usual is the median of the site's own visits, after taking out the statewide
 # seasonal pattern (each month's median), since few sites have enough visits to
-# look at each month separately. Spread is the MAD, which matches the SD for
-# normal data. Unlike the mean and SD, neither is thrown off by a few bad values.
+# look at each month separately. Some sites are naturally variable, so to avoid
+# flagging real values, a value has to be all of these:
+#   - more than MAX_SPREADS from usual. Spread is the MAD, which a few bad values
+#     don't affect, but it also ignores a site's occasional real highs and lows
+#   - more than MAX_SD standard deviations from usual, which does count those
+#   - past the highest or lowest value from the site's other visits, by min_spread
+# The SD and range leave out the value being checked. A mistake made more than
+# once at a site can hide itself, so the fixed limits have to catch those.
 #   log:        compare as ratios, for measures that vary by multiples
 #   min_spread: smallest spread to use, so very steady sites aren't flagged for
 #               small changes (log scale: 0.25 is about 28%)
@@ -290,6 +296,7 @@ baseline_validation <- bind_rows(
 # the weather are too variable to have a usual value for a site.
 MIN_SITE_VISITS <- 10
 MAX_SPREADS <- 5
+MAX_SD <- 4
 site_rules <- tribble(
   ~measure                   , ~log  , ~min_spread , ~flag_low ,
   "water_temp"               , FALSE , 2           , TRUE      ,
@@ -301,6 +308,11 @@ site_rules <- tribble(
   "stream_width"             , TRUE  , 0.15        , TRUE      ,
   "average_surface_velocity" , TRUE  , 0.3         , FALSE
 )
+
+# apply `f` to the usable values from a site's other visits, for each value
+other_visits <- function(x, ok, f) {
+  map_dbl(seq_along(x), \(i) f(x[-i][ok[-i]]))
+}
 
 site_values <- baseline_validated |>
   select(fsn, station_id, month, all_of(site_rules$measure)) |>
@@ -317,25 +329,39 @@ site_values <- baseline_validated |>
     ok = is.na(status) | status == "converted"
   ) |>
   mutate(month_x = median(x[ok]), .by = c(measure, month)) |>
-  mutate(
-    visits = sum(ok),
-    usual_x = month_x + median((x - month_x)[ok]),
-    spread = pmax(mad((x - month_x)[ok]), min_spread),
-    .by = c(measure, station_id)
-  ) |>
+  mutate(visits = sum(ok), .by = c(measure, station_id)) |>
   filter(visits >= MIN_SITE_VISITS) |>
   mutate(
+    dev = x - month_x, # seasonally adjusted
+    usual_x = month_x + median(dev[ok]),
+    spread = pmax(mad(dev[ok]), min_spread),
+    sd = pmax(other_visits(dev, ok, sd), min_spread),
+    min_x = month_x + other_visits(dev, ok, min),
+    max_x = month_x + other_visits(dev, ok, max),
+    # as recorded, for the messages
+    others_min = other_visits(value, ok, min),
+    others_max = other_visits(value, ok, max),
+    .by = c(measure, station_id)
+  ) |>
+  mutate(
     usual = if_else(log, exp(usual_x), usual_x),
-    low = usual_x - MAX_SPREADS * spread,
-    high = usual_x + MAX_SPREADS * spread,
+    margin = pmax(MAX_SPREADS * spread, MAX_SD * sd),
+    low = pmin(usual_x - margin, min_x - min_spread),
+    high = pmax(usual_x + margin, max_x + min_spread),
     too_high = x > high,
     too_low = x < low & flag_low,
     across(c(low, high), \(u) if_else(log, exp(u), u))
   )
 
-# reference table of what's usual at each site in each month
+# reference table of what's usual at each site in each month, and the limits
 site_values |>
-  distinct(station_id, measure, month, visits, usual, low, high) |>
+  filter(ok) |>
+  # limits differ slightly by visit because each leaves out its own value
+  summarize(
+    low = min(low),
+    high = max(high),
+    .by = c(station_id, measure, month, visits, usual)
+  ) |>
   mutate(across(c(usual, low, high), \(x) signif(x, 3))) |>
   arrange(station_id, measure, month) |>
   write_csv("QC/site usual values.csv")
@@ -349,10 +375,18 @@ issues_site <- site_values |>
     entered = str_squish(paste(fmt_num(value), units)),
     usual = fmt_num(signif(usual, 2)),
     direction = if_else(too_high, "higher", "lower"),
+    # a value can be unusual for the month but still within the yearly range
+    others = if_else(
+      value < others_min | value > others_max,
+      str_glue(
+        ", other visits {fmt_num(signif(others_min, 2))} to {fmt_num(signif(others_max, 2))}"
+      ),
+      ""
+    ),
     status = "flagged",
     problem = paste0(
       str_glue(
-        "{entered} is much {direction} than usual for this site (about {str_squish(paste(usual, units))} in {month.name[month]}, based on {visits} visits). Please double-check it."
+        "{entered} is much {direction} than usual for this site (about {str_squish(paste(usual, units))} in {month.name[month]}{others}). Please double-check it."
       ),
       if_else(
         measure == "average_stream_depth" & too_high,
@@ -362,7 +396,7 @@ issues_site <- site_values |>
     ),
     col = measure,
     msg = as.character(str_glue(
-      "{measure} value {fmt_num(value)} much {direction} than usual for this site (about {usual})"
+      "{measure} value {fmt_num(value)} much {direction} than usual for this site (about {usual} in {month.name[month]}{others})"
     ))
   ) |>
   select(fsn, measure, status, problem, entered, new_value = value, col, msg)
