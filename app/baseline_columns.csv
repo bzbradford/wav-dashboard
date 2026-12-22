@@ -1,4 +1,4 @@
-col,label,section,source,show,units,description
+﻿col,label,section,source,show,units,description
 fieldwork_seq_no,Fieldwork number,Fieldwork,swims,,,The SWIMS fieldwork sequence number for this station visit. Links to the fieldwork record on SWIMS.
 date,Date,Fieldwork,volunteer,,,Date of the station visit.
 time,Start time,Fieldwork,volunteer,,,"Start time of the visit. Blank when no time was recorded (SWIMS shows 12:00 AM), and changed to PM when an afternoon visit was entered as AM."
@@ -34,7 +34,7 @@ corrected_surface_velocity,Corrected surface velocity,Streamflow,swims,,ft/s,Cal
 calculated_streamflow,Streamflow (uncorrected),Streamflow,swims,,cfs,"Calculated by SWIMS from the cross-sectional area times the average surface velocity, without the correction factor."
 corrected_streamflow,Streamflow (corrected),Streamflow,swims,,cfs,Calculated by SWIMS from the cross-sectional area times the corrected surface velocity.
 entered_streamflow,Streamflow (entered),Streamflow,volunteer,,cfs,"Streamflow entered directly, for example when it was measured with a flow meter."
-streamflow,Streamflow,Streamflow,dashboard,,cfs,"Streamflow used by the dashboard: the entered streamflow if there is one, otherwise the corrected streamflow calculated by SWIMS."
+streamflow,Streamflow (final),Streamflow,dashboard,,cfs,"Streamflow used by the dashboard. For the float method, this is the corrected streamflow calculated by SWIMS, or the entered streamflow if it couldn't be calculated. Otherwise it's the entered streamflow if there is one, then the corrected streamflow."
 Stonefly Larva,Stonefly larva,Macroinvertebrates,volunteer,,,Group 1 (sensitive to pollution). Checked if found.
 Dobsonfly Larva,Dobsonfly larva,Macroinvertebrates,volunteer,,,Group 1 (sensitive to pollution). Checked if found.
 Alderfly Larva,Alderfly larva,Macroinvertebrates,volunteer,,,Group 1 (sensitive to pollution). Checked if found.

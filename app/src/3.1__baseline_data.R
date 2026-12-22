@@ -137,7 +137,7 @@ baseline_glossary <- function(cols = baseline_cols) {
 }
 
 #' Builds the baseline data table for one station: columns shown, ordered and
-#' labelled by `baseline_cols`, with empty columns dropped
+#' labelled by `baseline_cols`. The macroinvertebrate section is dropped if empty
 #' @param df rows of `baseline_data`
 #' @param transpose TRUE for one row per parameter, FALSE for one row per visit
 format_baseline_table <- function(
@@ -148,19 +148,21 @@ format_baseline_table <- function(
 ) {
   df <- arrange(df, datetime)
   fsn <- df$fieldwork_seq_no
-  # empty columns are dropped, unless a validation note explains why they're empty, like a flow SWIMS couldn't calculate
-  flagged <- flags$col[flags$fieldwork_seq_no %in% fsn]
   df <- df |>
     mutate(across(where(is.character), htmlEscape)) |>
     mutate(fieldwork_seq_no = swims_fw_link(fieldwork_seq_no)) |>
-    select(all_of(cols$col[cols$show])) |>
-    select(where(~ !all(is.na(.x))) | any_of(flagged)) |>
-    select(any_of(cols$col)) # back in dictionary order
+    select(all_of(cols$col[cols$show]))
+
+  # leave out the macroinvertebrate section if there was no macro sampling
+  macro_cols <- cols$col[cols$section == "Macroinvertebrates"]
+  if (all(is.na(select(df, any_of(macro_cols))))) {
+    df <- select(df, -any_of(macro_cols))
+  }
 
   # free text (comments, weather, validation notes) gets wider columns in the one-row-per-visit view so rows don't get tall
   long_text <- df |>
     select(where(is.character), -fieldwork_seq_no) |>
-    select(where(~ max(nchar(.x), na.rm = TRUE) > 30)) |>
+    select(where(~ any(nchar(.x) > 30, na.rm = TRUE))) |>
     names()
 
   # macro species: found / not found (blank = no macro sampling that visit)
@@ -930,7 +932,7 @@ baselineDataServer <- function(main_rv) {
         server = FALSE
       )
 
-      ## Download handlers -----------------------------------------------------
+      # Download handlers -----------------------------------------------------#
 
       output$dl_cur_data <- downloadHandler(
         filename = function() {

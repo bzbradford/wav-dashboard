@@ -362,7 +362,7 @@ plotly_a11y <- function(plt, label) {
 
 # reported DO saturation more than this many points from the saturation
 # calculated from DO and water temp is a mismatch (same as the calc_do_sat_diff
-# rule in data prep/data_prep.R)
+# rule in data prep/steps/3_validation.R)
 DO_SAT_MAX_DIFF <- 20
 
 # get the color for the dissolved oxygen bars on plots

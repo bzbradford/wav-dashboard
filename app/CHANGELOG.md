@@ -6,7 +6,8 @@
 - Remove the empty current_stream_conditions column
 - Redesign the baseline data table: columns follow the SWIMS form order (visit, baseline, streamflow, macroinvertebrates, comments, then data validation), with plain-language names and grouped under section headings. Station columns and other bookkeeping columns are left out of the table but kept in the CSV downloads, and columns with no data for the selected year are hidden
 - Icons show where each value comes from (entered by the volunteer, calculated by SWIMS, or calculated by the dashboard). Hover a column name for its description, or open "Column definitions" below the table for the full list, including the columns that are only in the downloads
-- Values with a validation note get a small round badge after the value, in both table views: an orange "!" when the value was changed or removed, a yellow "?" when it's unusual or incomplete. Hover the badge for the note. Parameters that are empty because of a note (like a streamflow SWIMS couldn't calculate) are kept so the note shows
+- Values with a validation note get a small round badge after the value, in both table views: an orange "!" when the value was changed or removed, a yellow "?" when it's unusual or incomplete. Hover the badge for the note.
+- Parameters with no values are now shown in the table instead of hidden, except the macroinvertebrate section, which is left out when there was no macroinvertebrate sampling
 - A "Data validation (n issues)" panel below the table lists every validation note for the station and years shown, with links to the fieldwork on SWIMS
 - In the "Columns" view, section names stay in view when scrolling sideways and date headings don't wrap
 - In the "Rows" view, numbers sort as numbers, column names don't wrap, short values stay on one line and comment columns are wider, so rows are shorter
@@ -21,6 +22,10 @@
 - The calculated DO saturation (calc_do_sat) and its difference from the reported saturation (calc_do_sat_diff) now sit next to DO saturation in the baseline data table, with units. The intermediate calc_do_sat_conc column was removed
 - Hovering a DO bar on the baseline chart shows the % saturation calculated from DO and water temperature when none was reported, and shows both reported and calculated values when they differ by more than 20 points. Reported values were often capped at 150%, the top of the saturation chart volunteers use
 - DO saturation up to 250% is no longer flagged as suspect, since afternoon readings in plant-rich streams can be that high
+- When the float method is selected and a streamflow was also entered by hand, the dashboard now shows the streamflow SWIMS calculated from the float measurements (38 visits). It used to show the entered value
+- New validation notes for streamflow: when it couldn't be calculated because measurements are missing (about 2,100 visits, back to 2015), and when the flow method doesn't match what was entered (about 170 visits)
+- Values that are far from what's usual at a site for the time of year now get a validation note, for sites with at least 10 visits. This covers water temperature, dissolved oxygen, pH, conductance, and the streamflow measurements
+- Average stream depths over 4 ft are flagged as suspect (it was 6 ft), since they're often inches or tenths of a foot entered as feet. Streamflow is flagged above 200 cfs for the float method, 3,000 cfs for a meter or USGS gauge, and 300 cfs if no method was selected
 - Volunteers are no longer asked to fill in missing float times when the stream's average depth is under 4 inches, too shallow to float a tennis ball
 
 **Nov 2026**

@@ -161,6 +161,14 @@ fmt_num <- function(x, digits = 6) {
   out
 }
 
+# flow method selected in SWIMS (FALSE if blank). A USGS gauge counts as a meter
+is_float_method <- function(x) {
+  str_detect(x, regex("float", ignore_case = TRUE)) %in% TRUE
+}
+is_meter_method <- function(x) {
+  str_detect(x, regex("meter|gauge|gage", ignore_case = TRUE)) %in% TRUE
+}
+
 # describe a numeric range in words, eg "4 to 11", "0 or more"
 range_text <- function(lo, hi, units = "") {
   txt <- case_when(
@@ -291,12 +299,15 @@ compare_fieldwork <- function(..., col = "fsn") {
   message("Shared across all: ", length(shared))
 }
 
-#' Validate measures against a rules table (see `validation_rules` in data_prep.R).
+#' Validate measures against a rules table (see `validation_rules` in steps/3_validation.R).
 #'
 #' Returns one row per fsn x measure with the original `value`, the value to use
 #' going forward (`new_value`), a `status` (NA when fine, otherwise "not_a_number",
 #' "removed", "converted", "capped" or "flagged") and a short `msg` for the
 #' dashboard's data_validation column.
+#'
+#' `flow_max` (optional, named `float` and `meter`) replaces the rule's `max` for
+#' streamflow when that flow method was selected.
 #'
 #' `entered` (fsn, measure, entered) is the text typed into SWIMS for
 #' non-numeric entries, which some fixes can still read.
@@ -305,12 +316,13 @@ compare_fieldwork <- function(..., col = "fsn") {
 #' fix can't read are removed); then values outside hard_min/hard_max are
 #' removed and values outside min/max (or zero when !zero_ok) are kept but
 #' flagged.
-validate_measures <- function(df, rules, entered) {
+validate_measures <- function(df, rules, entered, flow_max = NULL) {
   df |>
     select(
       fsn,
       transparency_tube_length,
       specific_cond_units,
+      flow_method_used,
       all_of(rules$measure)
     ) |>
     pivot_longer(all_of(rules$measure), names_to = "measure") |>
@@ -324,7 +336,14 @@ validate_measures <- function(df, rules, entered) {
         transparency_tube_length,
         120
       ),
-      max = if_else(fix %in% "cap_tube", tube_length, max),
+      max = case_when(
+        fix %in% "cap_tube" ~ tube_length,
+        measure == "streamflow" & is_float_method(flow_method_used) ~
+          flow_max["float"] %||% max,
+        measure == "streamflow" & is_meter_method(flow_method_used) ~
+          flow_max["meter"] %||% max,
+        .default = max
+      ),
       is_nan = is.nan(value),
       fixed = case_when(
         is_nan & fix %in% "cap_tube" ~ tube_text(entered, tube_length),
@@ -443,4 +462,31 @@ validate <- function(x, low = NULL, high = NULL) {
   abline(v = m, col = "blue", lwd = 2)
   abline(v = md, col = "blue", lwd = 1.5, lty = 2)
   invisible(x)
+}
+
+
+# SWIMS link builders ----
+
+# (the app has its own copy of the *_link functions in app/global.R)
+
+swims_fw_url <- function(seq_no) {
+  str_glue(
+    "https://apps.dnr.wi.gov/swims/Fieldwork/FieldworkDetails?id={seq_no}"
+  )
+}
+
+swims_stn_url <- function(seq_no) {
+  str_glue("https://apps.dnr.wi.gov/swims/Stations/StationDetails?id={seq_no}")
+}
+
+swims_fw_link <- function(seq_no, link_text = seq_no) {
+  str_glue(
+    "<a title='View on SWIMS' href='{swims_fw_url(seq_no)}' target='_blank'>{link_text}</a>"
+  )
+}
+
+swims_stn_link <- function(seq_no, link_text = seq_no) {
+  str_glue(
+    "<a title='View on SWIMS' href='{swims_stn_url(seq_no)}' target='_blank'>{link_text}</a>"
+  )
 }
