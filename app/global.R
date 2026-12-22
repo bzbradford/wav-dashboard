@@ -439,18 +439,52 @@ if (FALSE) {
 #' @param label name of the table for screen readers
 #' @param group optional name of a column to show as heading rows instead of as
 #'   a column. Rows should already be sorted by it
+#' @param align named vector of column alignments ("left", "center" or "right"),
+#'   eg `c(ID = "right")`. Columns not listed are left-aligned. Entries that
+#'   don't fit the table are ignored with a warning, so they can't stop the app
 #' @param class extra CSS class for the table
-html_table <- function(df, label, group = NULL, class = NULL) {
+html_table <- function(
+  df,
+  label,
+  group = NULL,
+  align = NULL,
+  class = NULL
+) {
+  if (!is.null(group) && !group %in% names(df)) {
+    warning("html_table: no column '", group, "' to group by", call. = FALSE)
+    group <- NULL
+  }
+
   cells <- df |>
     select(-any_of(group)) |>
     mutate(across(everything(), \(x) coalesce(as.character(x), "")))
+
+  # Bootstrap class for each column
+  align_classes <- c(
+    left = "text-start",
+    center = "text-center",
+    right = "text-end"
+  )
+  align <- unlist(align) %||% character()
+  ok <- names2(align) %in% names(cells) & align %in% names(align_classes)
+  if (any(!ok)) {
+    warning(
+      "html_table: ignoring invalid alignment: ",
+      paste0(names2(align)[!ok], " = '", align[!ok], "'", collapse = ", "),
+      call. = FALSE
+    )
+  }
+  align <- align[ok]
+  align <- as.character(align[match(names(cells), names(align))])
+  col_class <- coalesce(align_classes[align], "text-start")
+
   rows <- cells |>
-    map(\(x) paste0("<td>", x, "</td>")) |>
+    map2(col_class, \(x, cls) sprintf("<td class='%s'>%s</td>", cls, x)) |>
     pmap_chr(paste0)
   rows <- sprintf("<tr>%s</tr>", rows)
 
   if (!is.null(group)) {
-    g <- df[[group]]
+    g <- coalesce(as.character(df[[group]]), "")
     heading <- sprintf(
       "<tr><th colspan='%s' scope='colgroup'>%s</th></tr>",
       ncol(cells),
@@ -469,7 +503,9 @@ html_table <- function(df, label, group = NULL, class = NULL) {
     tags$table(
       class = "table table-sm html-tbl",
       class = class,
-      tags$thead(tags$tr(map(names(cells), \(x) tags$th(scope = "col", x)))),
+      tags$thead(tags$tr(map2(names(cells), col_class, \(x, cls) {
+        tags$th(scope = "col", class = cls, x)
+      }))),
       tags$tbody(HTML(rows))
     )
   )

@@ -85,11 +85,11 @@ recentStationsServer <- function(main_rv) {
               ~ if_else(.x, sr_icon("\u2705", "Yes"), sr_icon("\u274c", "No"))
             ),
           ) |>
-          select(
+          transmute(
             Current = arrow,
             Action = action,
             ID = station_id,
-            Name = station_name,
+            Name = htmlEscape(station_name),
             Baseline = baseline_stn,
             Nutrient = nutrient_stn,
             Thermistor = therm_stn
@@ -101,40 +101,18 @@ recentStationsServer <- function(main_rv) {
       # every change (on every station change, for the Current arrow), which
       # flashes an empty table. This swaps the new rows in at once.
       output$table <- renderUI({
-        df <- recent_stns_table()
-        align <- c(
-          Current = "text-center",
-          Action = "text-center",
-          ID = "text-end",
-          Baseline = "text-center",
-          Nutrient = "text-center",
-          Thermistor = "text-center"
-        )
-        cell <- function(tag, col, x) {
-          tag(class = if (col %in% names(align)) align[[col]], x)
-        }
-        # ID and Name are plain text; the other columns hold HTML snippets
-        is_html <- !names(df) %in% c("ID", "Name")
-
-        div(
-          class = "table-responsive",
-          tags$table(
-            class = "table table-sm align-middle",
-            tags$thead(tags$tr(
-              lapply(names(df), \(col) {
-                cell(tags$th, col, col) |>
-                  tagAppendAttributes(scope = "col")
-              })
-            )),
-            tags$tbody(
-              lapply(seq_len(nrow(df)), \(i) {
-                tags$tr(lapply(seq_along(df), \(j) {
-                  x <- as.character(df[[j]][i])
-                  cell(tags$td, names(df)[j], if (is_html[j]) HTML(x) else x)
-                }))
-              })
-            )
-          )
+        html_table(
+          recent_stns_table(),
+          "Recent stations",
+          align = c(
+            Current = "center",
+            Action = "center",
+            ID = "right",
+            Baseline = "center",
+            Nutrient = "center",
+            Thermistor = "center"
+          ),
+          class = "align-middle"
         )
       })
     }
