@@ -30,6 +30,7 @@
 - The baseline data has a new column, the streamflow recalculated by the dashboard from the width, depths, length and float times. SWIMS streamflows that don't match it are noted. SWIMS seems not to have recalculated them after a measurement was changed
 - Corrected the descriptions of the two streamflows calculated by SWIMS
 - Volunteers are no longer asked to fill in missing float times when the stream's average depth is under 4 inches, too shallow to float a tennis ball
+- The dashboard starts about 2 seconds faster and uses less memory
 
 **Nov 2026**
 

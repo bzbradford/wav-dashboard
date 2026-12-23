@@ -141,11 +141,14 @@ server <- function(input, output, session) {
       selected <- req(rv$initial_stn)
       req(selected %in% stations)
       rv$init <- FALSE
-      updateSelectInput(
+      # shiny suggests server-side selectize for lists over 1000, but filling
+      # this one takes about 0.1 s, and with server-side the other
+      # updateSelectInput() calls couldn't select a station by ID alone
+      suppressWarnings(updateSelectInput(
         inputId = "station",
         choices = all_stn_list,
         selected = selected
-      )
+      ))
       return()
     }
 

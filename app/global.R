@@ -38,6 +38,20 @@ suppressPackageStartupMessages({
 # emits sf dependency versions to the log
 library(sf) # "Linking to GEOS, GDAL, PROJ"
 
+# leaflet warns about an "inconsistent datum" every time a layer is drawn on the
+# server, because the older PROJ/GDAL there describes WGS84 differently. The
+# coordinates are fine, so replace leaflet's check with one that only warns if
+# a layer isn't in longitude/latitude
+assignInNamespace(
+  "check_crs",
+  function(x) {
+    if (isFALSE(st_is_longlat(x))) {
+      warning("sf layer is not long-lat data", call. = FALSE)
+    }
+  },
+  ns = "leaflet"
+)
+
 toc() # package startup time
 
 
@@ -68,14 +82,6 @@ if (FALSE) {
   options(warn = 2)
 }
 
-# reproject spatial data?
-# print(sf::sf_extSoftVersion())
-# c("counties", "waterbodies", "nkes", "huc8", "huc10", "huc12", "all_pts") |>
-#   lapply(function(var) {
-#     shape <- eval(parse(text = var))
-#     message("TEST >> ", var, " crs: ", st_crs(shape)$proj4string)
-#     # assign(var, st_transform(shape, "+proj=longlat +datum=WGS84 +ellps=WGS84 +no_defs"))
-#   })
 
 # RData ------------------------------------------------------------------------
 
@@ -83,6 +89,11 @@ tic("Loading .RData")
 
 load(".RData") # created in setup.R
 set.seed(NULL) # discard the random seed restored from .RData
+
+# large and only used in PDF reports, so it isn't read until first used. Needs
+# the full path because reports are rendered from a temp folder
+flowlines_path <- normalizePath("flowlines.rds") # created in setup.R
+delayedAssign("flowlines", readRDS(flowlines_path))
 
 toc()
 
@@ -802,8 +813,5 @@ build_therm_summary <- function(df, units) {
 for (file in list.files("src", pattern = "\\.[Rr]$", full.names = TRUE)) {
   source(file)
 }
-
-# PDF report toolchain (pandoc + typst); warns if reports can't be rendered.
-check_report_tools() # from src/reports.R
 
 toc() # total startup time

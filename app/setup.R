@@ -172,8 +172,11 @@ wi_counties <- data_dir("shp/counties.fgb") |>
 wi_state <- st_union(wi_counties)
 waterbodies <- data_dir("shp/waterbodies.fgb") |>
   read_sf()
-flowlines <- data_dir("shp/flowlines.fgb") |>
-  read_sf()
+# only used for the map in the PDF reports, so it's kept out of .RData and
+# global.R loads it the first time it's needed
+data_dir("shp/flowlines.fgb") |>
+  read_sf() |>
+  saveRDS("flowlines.rds")
 nkes <- data_dir("shp/nkes.fgb") |>
   read_sf() |>
   mutate(
@@ -219,9 +222,6 @@ huc10 <- data_dir("shp/huc10.fgb") |>
       MajorBasin
     )
   )
-suppressWarnings({
-  huc10_centroids <- st_centroid(huc10)
-})
 huc12 <- data_dir("shp/huc12.fgb") |>
   read_sf() |>
   mutate(
@@ -335,7 +335,10 @@ check_missing_stns(nutrient_data, nutrient_pts, "nutrient")
 
 ## Thermistor data ----
 
-therm_data <- load_csv("therm_data.csv.gz")
+# text columns repeat the same few values over 1.5 million rows, and load from
+# .RData much faster as factors
+therm_data <- load_csv("therm_data.csv.gz") |>
+  mutate(across(where(is.character), factor))
 therm_info <- load_csv("therm_inventory.csv")
 therm_coverage <- get_coverage(therm_data)
 therm_stn_years <- therm_data |> distinct(station_id, year)

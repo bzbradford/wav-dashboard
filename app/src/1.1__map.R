@@ -465,13 +465,12 @@ mapServer <- function(main_rv, main_session) {
         avail_ids <- avail_stns()$station_id
 
         list(
-          thermistor = therm_data,
-          nutrient = nutrient_data,
-          baseline = baseline_data
+          thermistor = therm_stn_years,
+          nutrient = nutrient_stn_years,
+          baseline = baseline_stn_years
         ) |>
           lapply(function(df) {
             df |>
-              distinct(station_id, year) |>
               filter(
                 station_id %in% avail_ids,
                 year %in% years

@@ -17,7 +17,7 @@ Each subfolder is its own RStudio/Positron project, so scripts use paths relativ
 
 1. Drop new SWIMS exports into `data prep/swims/`, set `MAX_DATE` at the top of `data_prep.R` (and in `app/setup.R`), then source `data_prep.R`.
 2. `data_prep.R` writes straight into `../data/`. Those files are gitignored, so overwriting them can't be undone. Don't run the whole script just to test something. Instead, load `data prep/.RData` (a saved workspace from the last full run), source `functions.R` and source only the step you changed, with `data_dir()` pointed at a scratch folder.
-3. Run `app/setup.R` to rebuild the app's `.RData`, then run or deploy the app. Deploying new app code with old data can fail, so run the steps in this order.
+3. Run `app/setup.R` to rebuild the app's `.RData` and `flowlines.rds` (a large layer only used in PDF reports, loaded on first use), then run or deploy the app. Deploying new app code with old data can fail, so run the steps in this order.
 
 `app/baseline_columns.csv` is the contract between `baseline_data.csv` and the app. It has one row per column, in table order, with `label`, `section`, `source` (volunteer, swims, dashboard or station: shown as an icon), `show` (FALSE = downloads only), `units` and `description` (hover text and the "Column definitions" glossary). Blank cells get defaults. `read_col_dict()` in `setup.R` checks it against the data and stops with every problem listed, so when `data_prep.R` adds, drops or renames a column, update this file too. `data_prep.R` also writes `baseline_flags.csv` (fsn, col, status, msg: one row per validation note, sometimes several for a cell), which the app uses for the badges in its table and the "Data validation" panel.
 

@@ -42,6 +42,9 @@ local({
 
 # Typst ------------------------------------------------------------------------
 
+# TRUE once check_report_tools() has passed in this R process
+report_tools_ok <- FALSE
+
 # cached result of find_typst(), so the search runs once per R process
 report_typst <- NULL
 
@@ -104,7 +107,9 @@ find_typst <- function() {
 }
 
 #' Log the pandoc and typst used for PDF reports, and warn if either can't
-#' render them. Called once at startup from global.R.
+#' render them. Also sets the pandoc that rmarkdown uses, so it has to run once
+#' per R process: render_station_report() calls it before the first report, and
+#' again for later ones only if something was missing.
 #'
 #' @return TRUE if reports can be rendered, invisibly
 check_report_tools <- function() {
@@ -244,6 +249,9 @@ typst_report_format <- function(template) {
 #' @param params list(year, stn, data) passed to the Rmd
 #' @return TRUE if the PDF was written as PDF/UA-1 (tagged, accessible)
 render_station_report <- function(rmd, output_file, params) {
+  if (!report_tools_ok) {
+    report_tools_ok <<- check_report_tools()
+  }
   work_dir <- dirname(rmd)
   typst <- find_typst()
   typ <- rmarkdown::render(

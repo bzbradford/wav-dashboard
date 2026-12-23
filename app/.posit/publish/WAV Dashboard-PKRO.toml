@@ -12,6 +12,7 @@ files = [
     "/.posit/publish/WAV Dashboard-PKRO.toml",
     "/.posit/publish/deployments/deployment-D5CI.toml",
     "/.RData",
+    "/flowlines.rds",
     "/google-analytics.html",
     "/md",
     "/report",
