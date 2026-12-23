@@ -26,6 +26,9 @@
 - New validation notes for streamflow: when it couldn't be calculated because measurements are missing (about 2,100 visits, back to 2015), and when the flow method doesn't match what was entered (about 170 visits)
 - Values that are far from what's usual at a site for the time of year now get a validation note, for sites with at least 10 visits. Sites that naturally vary a lot are given more room, and a value has to be outside the range of the site's other visits. This covers water temperature, dissolved oxygen, pH, conductance, and the streamflow measurements
 - Average stream depths over 4 ft are flagged as suspect (it was 6 ft), since they're often inches or tenths of a foot entered as feet. Streamflow is flagged above 200 cfs for the float method, 3,000 cfs for a meter or USGS gauge, and 300 cfs if no method was selected
+- When DO saturation doesn't match the value calculated from DO and water temperature, the value that's most likely wrong now gets the note too, not just the difference. DO saturation entered without DO in mg/L is also noted
+- The baseline data has a new column, the streamflow recalculated by the dashboard from the width, depths, length and float times. SWIMS streamflows that don't match it are noted. SWIMS seems not to have recalculated them after a measurement was changed
+- Corrected the descriptions of the two streamflows calculated by SWIMS
 - Volunteers are no longer asked to fill in missing float times when the stream's average depth is under 4 inches, too shallow to float a tennis ball
 
 **Nov 2026**

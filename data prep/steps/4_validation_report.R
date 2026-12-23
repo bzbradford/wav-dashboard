@@ -28,37 +28,6 @@ issues_all <- baseline_validation |>
       (entered %in% swims_calc_text | measure != "average_surface_velocity")
   )
 
-# DO % saturation doesn't match DO mg/L and water temp: one issue per fieldwork.
-# When % saturation was entered, only a mismatch counts: an unusual value is
-# already reported by the d_o_saturation range check
-issues_do <- issues_all |>
-  filter(measure %in% c("calc_do_sat", "calc_do_sat_diff")) |>
-  distinct(fsn, measure) |>
-  left_join(
-    baseline_clean |>
-      select(fsn, d_o, d_o_saturation, water_temp, calc_do_sat),
-    by = "fsn"
-  ) |>
-  filter(measure == "calc_do_sat_diff" | is.na(d_o_saturation)) |>
-  distinct(fsn, .keep_all = TRUE) |>
-  mutate(
-    measure = "do_consistency",
-    status = "flagged",
-    problem = if_else(
-      is.na(d_o_saturation),
-      str_glue(
-        "DO of {fmt_num(d_o)} mg/L at {fmt_num(water_temp)} °C works out to {fmt_num(calc_do_sat)}% saturation, which is unusual. Please double-check DO and water temperature."
-      ),
-      str_glue(
-        "DO of {fmt_num(d_o)} mg/L at {fmt_num(water_temp)} °C works out to about {fmt_num(calc_do_sat)}% saturation, but {fmt_num(d_o_saturation)}% was entered. Please double-check DO (mg/L), DO saturation (%) and water temperature."
-      )
-    ),
-    entered = str_glue(
-      "{fmt_num(d_o)} mg/L, {coalesce(fmt_num(d_o_saturation), '-')}%, {fmt_num(water_temp)} °C"
-    )
-  ) |>
-  select(fsn, measure, status, problem, entered)
-
 # streamflow is derived from entered/corrected flow, so skip it if those are flagged
 flow_flagged_fsn <- issues_all |>
   filter(
@@ -82,7 +51,7 @@ issues_simple <- issues_all |>
   filter(
     !(measure %in%
       c("corrected_streamflow", "streamflow") &
-      fsn %in% flow_part_fsn$fsn),
+      fsn %in% c(flow_part_fsn$fsn, issues_flow_mismatch$fsn)),
     !str_starts(measure, "calc_"),
     !swims_calc_failed,
     !(measure == "streamflow" & fsn %in% flow_flagged_fsn$fsn),
@@ -178,12 +147,15 @@ validation_issues <- bind_rows(
   # DO that doesn't match its % saturation is already reported
   issues_site |>
     filter(
-      !(measure == "streamflow" & fsn %in% flow_part_fsn$fsn),
+      !(measure == "streamflow" &
+        fsn %in% c(flow_part_fsn$fsn, issues_flow_mismatch$fsn)),
       !(measure == "d_o" & fsn %in% issues_do$fsn)
     ),
   issues_do,
   issues_flow_calc,
-  issues_flow_method
+  issues_flow_method,
+  issues_flow_mismatch |> filter(!fsn %in% flow_part_fsn$fsn),
+  issues_do_missing
 ) |>
   select(-col, -msg) |> # only for the dashboard's notes
   left_join(

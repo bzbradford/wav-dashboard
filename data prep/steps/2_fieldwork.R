@@ -124,7 +124,20 @@ if (FALSE) {
 flow_xl <- load_xl("wav_flow.xlsx")
 # names(flow_xl)
 
+# average of the numbers typed into a set of columns
+entered_mean <- function(...) {
+  x <- pick(...) |> mutate(across(everything(), to_numeric))
+  out <- rowMeans(x, na.rm = TRUE)
+  replace(out, is.nan(out), NA)
+}
+
 flow_raw <- flow_xl |>
+  # averages of the raw depths and float times, to check SWIMS's calculations.
+  # Only used in validation, dropped from the final data
+  mutate(
+    entered_depth_mean = entered_mean(num_range("stream_point_", 1:20)),
+    entered_float_mean = entered_mean(starts_with("velocity_float_trial_"))
+  ) |>
   select(
     fsn = fieldwork_seq_no,
     datetime = start_date_time,
@@ -140,6 +153,8 @@ flow_raw <- flow_xl |>
     calculated_streamflow = calculated_streamflow_cfs,
     corrected_streamflow = calculated_corrected_streamflow_cfs,
     entered_streamflow = stream_flow_cfs,
+    entered_depth_mean,
+    entered_float_mean,
     weather_conditions,
     weather_last_2_days = weather_past_two_days,
     group_seq_no,

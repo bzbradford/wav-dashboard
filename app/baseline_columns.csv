@@ -17,6 +17,7 @@ air_temp,Air temperature,Baseline,volunteer,,°C,Air temperature. Values that lo
 water_temp,Water temperature,Baseline,volunteer,,°C,Water temperature. Values that look like they were entered in °F are converted to °C.
 d_o,Dissolved oxygen,Baseline,volunteer,,mg/L,Dissolved oxygen concentration.
 d_o_saturation,DO saturation,Baseline,volunteer,,%,"Dissolved oxygen as a percent of the amount the water can hold at its temperature, usually read from a saturation chart."
+calc_do_sat,Calculated DO saturation,Baseline,dashboard,,%,"Calculated by the dashboard from the dissolved oxygen, water temperature and station elevation (APHA equation). Used to check the DO saturation that was entered."
 transparency_tube_length,Transparency tube length,Baseline,volunteer,,cm,Length of the transparency tube used. A reading equal to the tube length means the bottom was visible.
 transparency_rep1,Transparency trial 1,Baseline,volunteer,,cm,First transparency tube reading. Text like '>120' or 'clear' is read as the tube length.
 transparency_rep2,Transparency trial 2,Baseline,volunteer,,cm,Second transparency tube reading. Text like '>120' or 'clear' is read as the tube length.
@@ -31,9 +32,10 @@ length_assessed,Length assessed,Streamflow,volunteer,,ft,Length of the stream se
 average_surface_velocity,Average surface velocity,Streamflow,swims,,ft/s,Calculated by SWIMS from the length assessed and the float times (not included in the dashboard data).
 velocity_correction_factor,Velocity correction factor,Streamflow,volunteer,,,"Factor that converts surface velocity to average velocity: 0.8 for a rocky or rough bottom, 0.9 for a smooth or muddy one."
 corrected_surface_velocity,Corrected surface velocity,Streamflow,swims,,ft/s,Calculated by SWIMS from the average surface velocity times the velocity correction factor.
-calculated_streamflow,Streamflow (uncorrected),Streamflow,swims,,cfs,"Calculated by SWIMS from the cross-sectional area times the average surface velocity, without the correction factor."
-corrected_streamflow,Streamflow (corrected),Streamflow,swims,,cfs,Calculated by SWIMS from the cross-sectional area times the corrected surface velocity.
+calculated_streamflow,Streamflow (uncorrected),Streamflow,swims,,cfs,"Calculated by SWIMS from the cross-sectional area times the corrected surface velocity, before the 0.76 adjustment for the float method."
+corrected_streamflow,Streamflow (corrected),Streamflow,swims,,cfs,"Calculated by SWIMS as the uncorrected streamflow times 0.76, because a WAV study found that the float method overestimates flow compared with a flow meter."
 entered_streamflow,Streamflow (entered),Streamflow,volunteer,,cfs,"Streamflow entered directly, for example when it was measured with a flow meter."
+calc_streamflow,Streamflow (recalculated),Streamflow,dashboard,,cfs,"Calculated by the dashboard from the stream width, depths, length, float times and velocity correction factor, the same way SWIMS calculates the corrected streamflow. Used to check the SWIMS value, which can be out of date if a measurement was changed."
 streamflow,Streamflow (final),Streamflow,dashboard,,cfs,"Streamflow used by the dashboard. For the float method, this is the corrected streamflow calculated by SWIMS, or the entered streamflow if it couldn't be calculated. Otherwise it's the entered streamflow if there is one, then the corrected streamflow."
 Stonefly Larva,Stonefly larva,Macroinvertebrates,volunteer,,,Group 1 (sensitive to pollution). Checked if found.
 Dobsonfly Larva,Dobsonfly larva,Macroinvertebrates,volunteer,,,Group 1 (sensitive to pollution). Checked if found.
@@ -68,7 +70,6 @@ biotic_index_total_animals,Total kinds found,Macroinvertebrates,swims,,,Calculat
 biotic_index_score,Biotic index score,Macroinvertebrates,swims,,,"Calculated by SWIMS from the kinds found in each group, weighting sensitive kinds more. Ranges from 1 (poor) to 4 (excellent)."
 fieldwork_comment,Fieldwork comment,Comments,volunteer,,,Comments entered with the fieldwork.
 additional_comments,Additional comments,Comments,volunteer,,,Additional comments entered with the baseline measurements.
-calc_do_sat,Calculated DO saturation,Data validation,dashboard,,%,"Calculated by the dashboard from the dissolved oxygen, water temperature and station elevation (APHA equation). Used to check the DO saturation that was entered."
 calc_do_sat_diff,DO saturation difference,Data validation,dashboard,,%,"Entered DO saturation minus the calculated DO saturation. A large difference (more than 20 points) suggests a mistake in the DO, saturation or temperature."
 data_validation,Data validation,Data validation,dashboard,,,"Notes from the dashboard's automatic checks: values outside the expected range, values that were corrected, and impossible values that were removed. 'OK' if there were no problems."
 station_name,Station name,Station,station,FALSE,,Name of the monitoring station.

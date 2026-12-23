@@ -81,7 +81,9 @@ measure_labels <- tribble(
   "biotic_index_total_animals" , "Biotic index total animals" , ""      ,
   "biotic_index_score"         , "Biotic index score"         , ""      ,
   "do_consistency"             , "Dissolved oxygen"           , ""      ,
+  "do_missing"                 , "Dissolved oxygen"           , ""      ,
   "flow_calculation"           , "Streamflow"                 , ""      ,
+  "flow_mismatch"              , "Streamflow"                 , ""      ,
   "flow_method"                , "Streamflow method"          , ""
 )
 
@@ -156,6 +158,14 @@ key_measures <- c(
   "biotic_index_total_animals",
   "biotic_index_score"
 )
+
+# SWIMS multiplies the float method's flow by this, after the velocity correction
+# factor, because the float method overestimates flow by about 32% compared with a
+# Marsh-McBirney meter. From a 2013 dissertation (Table 3.4, model 3), where the
+# full equation is meter = exp(-0.276) * float^1.002, and exp(-0.276) = 0.76.
+# SWIMS used the full equation until 2022, which is less than 1% higher for most
+# flows
+FLOAT_FACTOR <- 0.76
 
 # calculate saturated DO mg/L at a given water temp (C) using APHA equation
 # mean station elevation in WI = 850
@@ -246,7 +256,18 @@ baseline_validated <- baseline_data |>
       coalesce(elevation_ft, 700) # sub in for missing elevations probably just outside the DEM
     ),
     calc_do_sat = round(100 * d_o / calc_do_sat_conc),
-    calc_do_sat_diff = round(d_o_saturation - calc_do_sat, 2)
+    calc_do_sat_diff = round(d_o_saturation - calc_do_sat, 2),
+    # same calculation as SWIMS's corrected_streamflow, from the raw depths and
+    # float times. SWIMS's can be out of date (see issues_flow_mismatch)
+    calc_streamflow = round(
+      stream_width *
+        entered_depth_mean *
+        length_assessed /
+        na_if(entered_float_mean, 0) *
+        velocity_correction_factor *
+        FLOAT_FACTOR,
+      2
+    )
   )
 
 validation_calc <- validate_measures(
@@ -366,7 +387,9 @@ site_values |>
   arrange(station_id, measure, month) |>
   write_csv("QC/site usual values.csv")
 
-DEPTH_HINT <- "Depths should be in feet. If they were measured in inches or tenths of a foot, please convert them."
+# SWIMS labels the depth fields "10ths Feet", which some people read as a count of
+# tenths
+DEPTH_HINT <- "SWIMS labels depths as \"10ths Feet\", but it means feet with a decimal. For example, one and a half feet is 1.5, not 15. If depths were measured in inches, please convert them."
 
 issues_site <- site_values |>
   filter(is.na(status), too_high | too_low) |>
@@ -400,6 +423,102 @@ issues_site <- site_values |>
     ))
   ) |>
   select(fsn, measure, status, problem, entered, new_value = value, col, msg)
+
+# DO % saturation doesn't match DO mg/L and water temp: one issue per fieldwork.
+# When % saturation was entered, only a mismatch counts: an unusual value is
+# already reported by the d_o_saturation range check.
+#
+# The mismatch shows up in calc_do_sat_diff, but the mistake is in one of the
+# values behind it, so the note also goes on the one that's most likely wrong:
+#   - saturation of 20% or less: a misplaced decimal (8.6 for 86%), or the mg/L
+#     value entered again
+#   - otherwise DO or water temp, if it already has a note (nothing to add)
+#   - otherwise DO, if it's over 20 mg/L or works out to over 250%
+#   - otherwise saturation, since it's worked out from the other two
+do_already_noted <- bind_rows(
+  baseline_validation |> filter(!is.na(status), status != "converted"),
+  issues_site
+) |>
+  filter(measure %in% c("d_o", "water_temp")) |>
+  distinct(fsn)
+
+issues_do <- baseline_validation |>
+  filter(!is.na(status), measure %in% c("calc_do_sat", "calc_do_sat_diff")) |>
+  distinct(fsn, measure) |>
+  left_join(
+    baseline_validated |>
+      select(fsn, d_o, d_o_saturation, water_temp, calc_do_sat),
+    by = "fsn"
+  ) |>
+  filter(measure == "calc_do_sat_diff" | is.na(d_o_saturation)) |>
+  distinct(fsn, .keep_all = TRUE) |>
+  mutate(
+    measure = "do_consistency",
+    status = "flagged",
+    low_sat = coalesce(d_o_saturation <= 20 & calc_do_sat > 20, FALSE),
+    col = case_when(
+      low_sat ~ "d_o_saturation",
+      fsn %in% do_already_noted$fsn ~ NA,
+      is.na(d_o_saturation) | d_o > 20 | calc_do_sat > 250 ~ "d_o",
+      .default = "d_o_saturation"
+    ),
+    msg = as.character(case_when(
+      col == "d_o" ~
+        str_glue(
+          "d_o value {fmt_num(d_o)} works out to {fmt_num(calc_do_sat)}% saturation, suspect"
+        ),
+      col == "d_o_saturation" ~
+        str_glue(
+          "d_o_saturation value {fmt_num(d_o_saturation)} doesn't match the {fmt_num(calc_do_sat)}% calculated from d_o and water_temp"
+        )
+    )),
+    problem = case_when(
+      is.na(d_o_saturation) ~
+        str_glue(
+          "DO of {fmt_num(d_o)} mg/L at {fmt_num(water_temp)} °C works out to {fmt_num(calc_do_sat)}% saturation, which is unusual. Please double-check DO and water temperature."
+        ),
+      low_sat ~
+        str_glue(
+          "DO saturation of {fmt_num(d_o_saturation)}% is very low, but DO of {fmt_num(d_o)} mg/L at {fmt_num(water_temp)} °C works out to about {fmt_num(calc_do_sat)}%. Please check for a misplaced decimal, or the mg/L value entered as the saturation."
+        ),
+      .default = str_glue(
+        "DO of {fmt_num(d_o)} mg/L at {fmt_num(water_temp)} °C works out to about {fmt_num(calc_do_sat)}% saturation, but {fmt_num(d_o_saturation)}% was entered. Please double-check DO (mg/L), DO saturation (%) and water temperature."
+      )
+    ),
+    entered = str_glue(
+      "{fmt_num(d_o)} mg/L, {coalesce(fmt_num(d_o_saturation), '-')}%, {fmt_num(water_temp)} °C"
+    )
+  ) |>
+  select(fsn, measure, status, problem, entered, col, msg)
+
+# DO in mg/L is fine without % saturation, but not the other way around. Text
+# entered for mg/L is already its own issue
+issues_do_missing <- baseline_validated |>
+  filter(!is.na(d_o_saturation)) |>
+  semi_join(
+    baseline_data |> filter(is.na(d_o), !is.nan(d_o)),
+    by = "fsn"
+  ) |>
+  mutate(
+    measure = "do_missing",
+    status = "incomplete",
+    entered = paste0(fmt_num(d_o_saturation), "%"),
+    problem = paste0(
+      str_glue(
+        "DO saturation of {entered} was entered without DO in mg/L. Please enter the mg/L reading."
+      ),
+      if_else(
+        d_o_saturation <= 20,
+        str_glue(
+          " If {fmt_num(d_o_saturation)} is the mg/L reading, please move it to that field."
+        ),
+        ""
+      )
+    ),
+    col = "d_o",
+    msg = "d_o_saturation was entered without d_o"
+  ) |>
+  select(fsn, measure, status, problem, entered, col, msg)
 
 # Streamflow checks that look at several fields together. `problem` is for the
 # volunteer (see "Validation report"), `msg` is the dashboard's note on `col`
@@ -459,6 +578,35 @@ issues_flow_method <- baseline_validated |>
         "float method selected but a streamflow was entered manually",
       .default = "meter method selected but float measurements were entered"
     )
+  ) |>
+  select(fsn, measure, status, problem, entered, col, msg)
+
+# SWIMS's streamflow doesn't match the measurements it should come from. Seen only
+# rarely before 2023. It's often 10 times what the depths work out to, as if
+# depths in tenths of a foot were fixed later but the flow wasn't recalculated.
+issues_flow_mismatch <- baseline_validated |>
+  filter(streamflow == corrected_streamflow) |>
+  mutate(
+    ratio = corrected_streamflow / calc_streamflow
+  ) |>
+  # allow for rounding, which matters most for tiny flows
+  filter(
+    is.finite(ratio),
+    !between(ratio, 0.8, 1.25),
+    abs(corrected_streamflow - calc_streamflow) > 1
+  ) |>
+  mutate(
+    measure = "flow_mismatch",
+    status = "flagged",
+    entered = paste(fmt_num(corrected_streamflow), "cfs"),
+    expected = fmt_num(signif(calc_streamflow, 2)),
+    problem = as.character(str_glue(
+      "SWIMS shows a streamflow of {entered}, but the width, depths, length and float times entered work out to about {expected} cfs. SWIMS may not have recalculated it after a measurement was changed. Please check that the measurements are right."
+    )),
+    col = "corrected_streamflow",
+    msg = as.character(str_glue(
+      "corrected_streamflow value {fmt_num(corrected_streamflow)} doesn't match the measurements entered, which work out to about {expected}"
+    ))
   ) |>
   select(fsn, measure, status, problem, entered, col, msg)
 
@@ -573,7 +721,14 @@ issues_flow_calc <- baseline_validated |>
 # every note shown on the dashboard, one row per fsn x column x check
 validation_notes <- bind_rows(
   baseline_validation,
-  bind_rows(issues_site, issues_flow_method, issues_flow_calc) |>
+  bind_rows(
+    issues_site,
+    issues_do |> filter(!is.na(col)),
+    issues_do_missing,
+    issues_flow_method,
+    issues_flow_mismatch,
+    issues_flow_calc
+  ) |>
     select(fsn, measure = col, status, msg)
 ) |>
   select(fsn, measure, status, msg)
@@ -659,7 +814,9 @@ baseline_final <- baseline_clean |>
   # calculated DO saturation next to the entered value, so it shows in the app.
   # calc_do_sat_conc (100% saturation mg/L at that temp) is just a step on the way
   select(-calc_do_sat_conc) |>
+  select(-entered_depth_mean, -entered_float_mean) |> # only for validation
   relocate(calc_do_sat, calc_do_sat_diff, .after = d_o_saturation) |>
+  relocate(calc_streamflow, .after = entered_streamflow) |>
   arrange(station_id, date) |>
   filter(fsn %in% valid_fsn) |>
   drop_na(latitude, longitude)
